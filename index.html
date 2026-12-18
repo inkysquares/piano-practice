@@ -364,7 +364,7 @@ function wrong(msg){
 }
 function stats(){
   const x=st(),pct=x.a?Math.round(100*x.c/x.a):0,avg=x.c?(x.ms/x.c/1000).toFixed(1):'–';
-  $('stats').innerHTML=S.mode==='play'?'':`<span>Streak <b>${x.streak}</b></span><span><b>${pct}%</b> right</span>`;
+  $('stats').innerHTML=S.mode==='play'||S.mode==='pieces'?'':`<span>Streak <b>${x.streak}</b></span><span><b>${pct}%</b> right</span>`;
   const tiles=[[x.best,'Best streak'],[pct+'%','Accuracy'],[avg+'s','Avg answer'],[x.c,'Correct']];
   if(S.mode==='notes')tiles[3]=[x.sprint||0,'Best 60s sprint'];
   if(S.mode==='pieces'){const id=curPiece().id,b=x.best||{};tiles.splice(0,4,[(b[id+':wait']||0)+'%','Best wait run, this piece'],[(b[id+':play']||0)+'%','Best play along, this piece'],[x.n?Math.round(x.off/x.n)+' ms':'–','Avg timing error'],[`${x.c}/${x.a}`,'Clean runs'])}
@@ -798,7 +798,7 @@ function renderSettings(){$('setTitle').textContent=M().title+' settings';$('set
 
 /* ---------- flow ---------- */
 function next(){t0=performance.now();hint([]);if(!sprint)fb('');M().next()}
-function setMode(m){stopRun();if(S.mode==='pieces'&&m!=='pieces')stopPieces();$('staff').hidden=m==='pieces';$('score').hidden=m!=='pieces';S.mode=m;sprint=null;busy=false;Q=null;save();
+function setMode(m){stopRun();if(S.mode==='pieces'&&m!=='pieces')stopPieces();$('staff').style.display=m==='pieces'?'none':'';$('score').hidden=m!=='pieces';S.mode=m;sprint=null;busy=false;Q=null;save();
   document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.m===m));
   $('play').hidden=m!=='play';$('answers').hidden=m==='play';renderSettings();stats();next();
   requestAnimationFrame(()=>centerOn(M().center()))}
