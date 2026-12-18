@@ -142,6 +142,7 @@ input[type=range]{accent-color:var(--red);width:140px}
 .tap.hit{animation:hit .15s}
 #score{background:#fff;color:#000;margin:10px 12px;border-radius:10px;max-height:56vh;overflow:auto;position:relative;min-height:160px}
 #score[hidden]{display:none}#staff[hidden]{display:none}
+.tmp{display:flex;align-items:center;gap:8px}.tmp button,.mini{min-height:40px;padding:0 10px}
 .num{width:64px;min-height:40px;border-radius:8px;border:1px solid var(--line);background:var(--bg);padding:0 8px;font-size:16px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .filebtn{display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:10px;font-weight:600;cursor:pointer;text-align:center;padding:0 12px}
@@ -296,7 +297,7 @@ function metTick(){const spb=60/S.bpm,bpb=+S.mBeats;
     setTimeout(()=>dots(b),Math.max(0,(t-ac.currentTime+(ac.outputLatency||0))*1000));MET.next+=spb;MET.n++}}
 function dots(on){$('dots').innerHTML=Array.from({length:+S.mBeats},(_,i)=>`<i class="${i===on?(i===0&&S.mAcc?'on acc':'on'):''}"></i>`).join('')}
 function metUI(){$('metBtn').textContent=MET.on?'Stop':'Start';$('metBtn').setAttribute('aria-pressed',MET.on);if(!MET.on)dots(-1)}
-function setBpm(v){S.bpm=Math.max(30,Math.min(240,Math.round(v)));$('bpmVal').textContent=S.bpm;$('bpmRange').value=S.bpm;document.querySelectorAll('[data-bpmtxt]').forEach(e=>e.textContent=S.bpm);save()}
+function setBpm(v){S.bpm=Math.max(30,Math.min(240,Math.round(v)));$('bpmVal').textContent=S.bpm;$('bpmRange').value=S.bpm;document.querySelectorAll('[data-bpmtxt]').forEach(e=>e.textContent=S.bpm);if(typeof tempoLbl==='function')tempoLbl();save()}
 
 /* ---------- live input ---------- */
 const sounding=new Map(),down=new Set(),susp=new Set();let pedal=false;
@@ -508,7 +509,7 @@ const MODES={
   center:()=>60,
   settings:()=>[sel('rLevel','Level',[[1,'1 · whole, half, quarter'],[2,'2 · add eighths'],[3,'3 · dotted, sixteenths, syncopation']]),
     sel('rTime','Time',[[4,'4/4'],[3,'3/4'],[2,'2/4']]),sel('rBars','Length',[[1,'1 bar'],[2,'2 bars']]),
-    `<div class="opt"><span>Tempo</span><span><b data-bpmtxt>${S.bpm}</b> BPM · set in Metronome</span></div>`,
+    `<div class="opt"><span>Tempo</span><span class="tmp"><button type="button" data-bpmstep="-5" aria-label="5 BPM slower">−5</button><b><span data-bpmtxt>${S.bpm}</span> BPM</b><button type="button" data-bpmstep="5" aria-label="5 BPM faster">+5</button></span></div>`,
     chk('rClick','Clicks while you tap'),
     `<div class="opt"><label for="s_lat">Tap delay fix</label><span><input type="range" id="s_lat" data-k="lat" min="-250" max="250" step="5" value="${S.lat}"> <b id="latVal">${S.lat} ms</b></span></div>`,
     '<button class="ghost" id="calBtn" type="button">Calibrate tap delay</button>',
@@ -525,7 +526,8 @@ const MODES={
   settings:()=>[`<div class="opt"><label for="s_piece">Piece</label><select id="s_piece" data-k="piece">${allPieces().map(p=>`<option value="${esc(p.id)}"${p.id===S.piece?' selected':''}>${esc(p.title)}</option>`).join('')}</select></div>`,
     '<p class="weak" id="pInfo"></p>',
     sel('pHands','Hands',[['both','Both hands'],['right','Right hand only'],['left','Left hand only']]),
-    `<div class="opt"><label for="s_pTempo">Tempo</label><span><input type="range" id="s_pTempo" data-k="pTempo" min="40" max="120" step="5" value="${S.pTempo}"> <b id="pTempoLbl">${S.pTempo}%</b></span></div>`,
+    `<div class="opt"><span>Tempo</span><span class="tmp"><button type="button" data-bpmstep="-5" aria-label="5 BPM slower">−5</button><b><span data-bpmtxt>${S.bpm}</span> BPM</b><button type="button" data-bpmstep="5" aria-label="5 BPM faster">+5</button></span></div>`,
+    `<div class="opt"><span class="weak" style="margin:0" id="pTempoLbl"></span><button type="button" class="mini" id="pWritten">Use written tempo</button></div>`,
     `<div class="opt"><span>Bars</span><span><label for="s_pFrom" class="sr">From bar</label><input type="number" class="num" id="s_pFrom" data-k="pFrom" min="1" value="${S.pFrom}"> to <label for="s_pTo" class="sr">To bar</label><input type="number" class="num" id="s_pTo" data-k="pTo" min="0" placeholder="end" value="${S.pTo||''}"></span></div>`,
     chk('pClick','Clicks in play along'),
     '<label class="ghost filebtn" for="pFile">Open a MusicXML file (.musicxml or .mxl)</label><input type="file" id="pFile" accept=".musicxml,.xml,.mxl" hidden>',
@@ -585,8 +587,8 @@ async function loadPiece(){
   try{await ensureOSMD();
     if(!OS)OS=new opensheetmusicdisplay.OpenSheetMusicDisplay(sc,{autoResize:true,backend:'svg',drawTitle:false,drawSubtitle:false,drawComposer:false,drawLyricist:false,drawPartNames:false,drawPartAbbreviations:false,drawCredits:false,autoBeam:true,
       cursorsOptions:[{type:0,color:'#d7263d',alpha:.4,follow:false}]});
-    await OS.load(p.xml||toXML(p));OS.zoom=sc.clientWidth<520?.6:.8;OS.render();OS.cursor.show();OSP=p.id;buildEvents();
-    const bpm=p.bpm||Math.round(OS.Sheet.DefaultStartTempoInBpm)||90;PV.bpm=bpm;
+    const fresh=OSP!==p.id;await OS.load(p.xml||toXML(p));OS.zoom=sc.clientWidth<520?.6:.8;OS.render();OS.cursor.show();OSP=p.id;buildEvents();
+    const bpm=p.bpm||Math.round(OS.Sheet.DefaultStartTempoInBpm)||90;PV.bpm=bpm;if(fresh)setBpm(bpm);
     try{PV.beats=OS.Sheet.SourceMeasures[0].ActiveTimeSignature.Numerator||4}catch(e){PV.beats=4}
     fb('');$('pInfo')&&($('pInfo').textContent=`${p.by?p.by+' · ':''}${PV.lastBar} bars · written at ${bpm} BPM`);tempoLbl();cursorTo(firstIdx());
     pCenter();
@@ -606,11 +608,11 @@ const firstIdx=()=>{const f=Math.max(1,+S.pFrom||1),i=PV.ev.findIndex(e=>e.bar>=
 const lastIdx=()=>{const t=+S.pTo||PV.lastBar;let i=PV.ev.length-1;while(i>0&&PV.ev[i].bar>t)i--;return i};
 const needOf=e=>e.notes.filter(n=>S.pHands==='both'||n.h===S.pHands[0]);
 const autoOf=e=>e.notes.filter(n=>!(S.pHands==='both'||n.h===S.pHands[0]));
-const pSpb=()=>60/(PV.bpm*S.pTempo/100);
+const pSpb=()=>60/S.bpm;
 function cursorTo(i){if(!OS)return;OS.cursor.reset();for(let k=0;k<i;k++)OS.cursor.next();PV.i=i;scrollCursor()}
 function scrollCursor(){const el=OS&&OS.cursor.cursorElement,sc=$('score');if(!el||!sc)return;const top=el.getBoundingClientRect().top-sc.getBoundingClientRect().top+sc.scrollTop,h=el.getBoundingClientRect().height;
   if(top<sc.scrollTop+10||top+h>sc.scrollTop+sc.clientHeight-10)sc.scrollTo({top:Math.max(0,top-20),behavior:'smooth'})}
-function tempoLbl(){const l=$('pTempoLbl');if(l&&PV.bpm)l.textContent=`${S.pTempo}% · ${Math.round(PV.bpm*S.pTempo/100)} BPM`}
+function tempoLbl(){const l=$('pTempoLbl');if(l&&PV.bpm)l.textContent=S.bpm===PV.bpm?'At the written tempo':`${Math.round(100*S.bpm/PV.bpm)}% of the written ${PV.bpm} BPM`}
 function stopPieces(){clearTimeout(PV.timer);PV.nodes.forEach(n=>{try{n.stop()}catch(e){}});PV.nodes=[];PV.mode=null;hint([]);if(S.mode==='pieces')MODES.pieces.ui()}
 function pStart(mode){
   if(!OS||OSP!==curPiece().id||!PV.ev.length)return;A();metStop();stopPieces();
@@ -807,12 +809,12 @@ function start(){
   $('answers').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||busy||(!Q&&S.mode!=='pieces'))return;A();t0=t0||performance.now();M().btn(b.dataset.v,b)});
   $('settings').addEventListener('change',e=>{const k=e.target.dataset.k;if(!k)return;
     if(k==='lat'){S.lat=+e.target.value;$('latVal').textContent=S.lat+' ms';save();return}
-    if(['pTempo','pHands','pClick','pFrom','pTo'].includes(k)){stopPieces();S[k]=e.target.type==='checkbox'?e.target.checked:['pTempo','pFrom','pTo'].includes(k)?Math.max(0,+e.target.value||0):e.target.value;
+    if(['pHands','pClick','pFrom','pTo'].includes(k)){stopPieces();S[k]=e.target.type==='checkbox'?e.target.checked:['pTempo','pFrom','pTo'].includes(k)?Math.max(0,+e.target.value||0):e.target.value;
       if(k==='pFrom'&&!S.pFrom)S.pFrom=1;tempoLbl();save();if(k==='pFrom'||k==='pTo')cursorTo(firstIdx());if(k==='pHands')pCenter();stats();return}
     if(k==='piece'){S.piece=e.target.value;save();stats();loadPiece();return}
     const v=e.target.type==='checkbox'?e.target.checked:e.target.value;S[k]=(k==='ledger')?+v:v;save();
     if(k==='iMode')renderSettings();setMode(S.mode)});
-  $('settings').addEventListener('input',e=>{if(e.target.id==='s_lat')$('latVal').textContent=e.target.value+' ms';if(e.target.id==='s_pTempo'){S.pTempo=+e.target.value;tempoLbl()}});
+  $('settings').addEventListener('input',e=>{if(e.target.id==='s_lat')$('latVal').textContent=e.target.value+' ms';});
   $('settings').addEventListener('change',e=>{if(e.target.id!=='pFile'||!e.target.files[0])return;const f=e.target.files[0],rd=new FileReader(),bin=/\.mxl$/i.test(f.name);
     rd.onload=()=>{const id='file:'+f.name,entry={id,title:f.name.replace(/\.(musicxml|xml|mxl)$/i,''),by:'Your file',xml:rd.result};
       USERP=USERP.filter(p=>p.id!==id);USERP.push(entry);try{localStorage.setItem('pianoPracticeFiles',JSON.stringify(USERP))}catch(err){fb('Opened, but too large to remember after you close the page','')}
@@ -821,6 +823,8 @@ function start(){
   $('settings').addEventListener('click',e=>{
     if(e.target.id==='sprintBtn'&&!sprint){A();startSprint();renderSettings()}
     if(e.target.id==='replayBtn'&&Q)MODES.intervals.hear();
+    const st5=e.target.closest('[data-bpmstep]');if(st5){setBpm(S.bpm+(+st5.dataset.bpmstep))}
+    if(e.target.id==='pWritten'&&PV.bpm)setBpm(PV.bpm);
     if(e.target.id==='calBtn'){A();fb('Calibrating: after 4 count-in clicks, tap with the next 8 clicks','');run('cal')}});
   $('answers').addEventListener('pointerdown',e=>{if(e.target.closest('[data-tap]')){e.preventDefault();A();tap(e.timeStamp||performance.now());if(S.sound&&RUN&&RUN.kind!=='listen')wood(ac.currentTime,.5)}});
   $('vol').value=S.vol;$('rev').value=S.rev;$('mBeats').value=S.mBeats;$('mAcc').checked=S.mAcc;setBpm(S.bpm);dots(-1);soundInfo();
