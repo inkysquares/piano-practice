@@ -194,6 +194,21 @@ input[type=range]{accent-color:var(--red);width:140px}
 .pt{display:grid;gap:8px}.pt div{display:grid;grid-template-columns:minmax(0,10em) minmax(0,1fr) 3em;gap:8px;align-items:center;font-size:14px}.pt i{height:10px;border-radius:5px;background:var(--line);overflow:hidden;display:block}.pt u{display:block;height:100%;background:var(--red)}.pt b{text-align:right}
 .lib{list-style:none;margin:0;padding:0;max-height:420px;overflow:auto}.lib li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}
 .lib li div span{display:block;font-size:13px;color:var(--mute)}.lib i{font-style:normal;color:var(--red);letter-spacing:1px;font-size:12px}.lib i s{text-decoration:none;color:var(--line)}.lib em{grid-column:1/-1;font-style:normal;font-size:12px;color:var(--mute)}.lib em:empty{display:none}.lib li.cur{box-shadow:inset 3px 0 0 var(--red);padding-left:8px}.lib li.done b{color:var(--ok)}
+.libhead{display:grid;gap:8px;margin:4px 0 10px}.lf button{flex:0 1 auto;min-height:36px;font-size:14px;padding:0 12px}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:10px}
+.pcard{background:var(--bg);border-radius:14px;padding:12px 14px 10px;box-shadow:inset 0 0 0 1px var(--line);cursor:pointer;display:grid;gap:4px;align-content:start}
+.pcard:hover{box-shadow:inset 0 0 0 2px var(--ink)}.pcard:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.pcard.proj{box-shadow:inset 0 0 0 2px var(--red)}.pcard.cur{box-shadow:inset 0 0 0 2px var(--ink)}
+.ph{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}.ph b{font-size:17px;line-height:1.2}
+.star{min-height:32px;min-width:40px;margin:-6px -8px -6px 0;padding:0;font-size:22px;line-height:1;background:none;box-shadow:none;color:var(--red);flex:none}
+.by{font-size:13px;color:var(--mute)}.lvl{display:flex;gap:8px;align-items:center;font-size:13px}.lvl em{font-style:normal;color:var(--mute)}
+.dots{font-style:normal;color:var(--red);letter-spacing:1px;font-size:12px}.dots s{text-decoration:none;color:var(--line)}
+.pcard dl{display:flex;flex-wrap:wrap;gap:4px 16px;margin:6px 0 2px}.pcard dl div{min-width:0}.pcard dt{font-size:11px;color:var(--mute)}.pcard dd{margin:0;font-size:13px;font-weight:600;white-space:nowrap}
+.pn{margin:2px 0 0;font-size:13px;color:var(--mute)}
+.pst{display:flex;align-items:center;gap:8px;font-size:13px;margin-top:4px;border-top:1px solid var(--line);padding-top:6px}.pst span{flex:1}.pcard.done .pst span{color:var(--ok);font-weight:600}.pcard.proj .pst span,.pcard.cur .pst span{font-weight:600}
+.pst i{width:60px;height:6px;border-radius:3px;background:var(--line);overflow:hidden;display:block}.pst u{display:block;height:100%;background:var(--red)}
+.top2{justify-content:flex-start}.top2 button{flex:0 1 auto;max-width:none;font-size:15px}.row button.sel{background:var(--ink);color:var(--paper)}
+.lnk2{background:none;box-shadow:none;min-height:0;padding:0;color:var(--red);text-decoration:underline;font-weight:600;font-size:inherit}
 .coD{margin-top:10px}.coD summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
 textarea{width:100%;font:14px/1.4 ui-monospace,monospace;border-radius:8px;border:1px solid var(--line);background:var(--bg);padding:8px;color:var(--ink);margin-top:8px}
 .filebtn{display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:10px;font-weight:600;cursor:pointer;text-align:center;padding:0 12px}
@@ -415,7 +430,7 @@ function wrong(msg){
 }
 function stats(){
   const x=st(),pct=x.a?Math.round(100*x.c/x.a):0,avg=x.c?(x.ms/x.c/1000).toFixed(1):'–';
-  if(S.mode==='today'){$('stats').innerHTML='';const lessons=CO.hist.filter(h=>h.kind==='lesson').length,learned=sk('piece').idx||0;
+  if(S.mode==='today'){$('stats').innerHTML='';const lessons=CO.hist.filter(h=>h.kind==='lesson').length,learned=(sk('piece').done||[]).length;
     $('tiles').innerHTML=[[streak(),'Day streak'],[weekMins(),'Minutes this week'],[lessons,'Lessons done'],[learned,'Pieces learned']].map(([v,l])=>`<div class="tile"><b>${v}</b><span>${l}</span></div>`).join('');$('weak').textContent='';$('resetBtn').hidden=true;return}
   $('stats').innerHTML=S.mode==='play'||S.mode==='pieces'?'':`<span>Streak <b>${x.streak}</b></span><span><b>${pct}%</b> right</span>`;
   const tiles=[[x.best,'Best streak'],[pct+'%','Accuracy'],[avg+'s','Avg answer'],[x.c,'Correct']];
@@ -570,11 +585,13 @@ const MODES={
  },
 
  pieces:{title:'Pieces',
-  next(){loadPiece();this.ui()},
+  next(){if((LES&&LES.blk&&LES.blk.mode==='pieces')||PV.view==='score'){PV.view='score';$('panel').hidden=true;$('score').hidden=false;loadPiece()}else{stopPieces();renderLib()}this.ui()},
   ui(){const b=(v,t,c='')=>`<button type="button" data-v="${v}" class="${c}">${t}</button>`;
-    const lm=LES&&LES.blk&&LES.blk.mode==='pieces'&&S.mode==='pieces'?LES.blk.pmode:null;
-    $('answers').innerHTML=`<div class="row rb">${PV.mode?b('stop','Stop','go')+(PV.mode==='wait'?b('skip','Skip note'):''):lm==='listen'?b('listen','Listen','go'):lm?b(lm,lm==='wait'?'Start · wait mode':'Start · play along','go')+b('listen','Listen'):b('wait','Wait mode','go')+b('play','Play along')+b('listen','Listen')}</div>`},
-  btn(v){if(v==='stop'){stopPieces();$('prompt').textContent=curPiece().title;cursorTo(firstIdx());fb('')}else if(v==='skip'){clearTimeout(PV.timer);pAdvance()}else pStart(v)},
+    if(PV.view!=='score'){$('answers').innerHTML='';return}
+    const lm=LES&&LES.blk&&LES.blk.mode==='pieces'&&S.mode==='pieces'?LES.blk.pmode:null,isP=CO.goal&&CO.goal.id===curPiece().id,top=`<div class="row rb top2">${lm?'':b('lib','← All pieces')}${curPiece().gen?'':b('proj',isP?'★ Project piece':'☆ Make project piece',isP?'sel':'')}</div>`;
+    $('answers').innerHTML=top+`<div class="row rb">${PV.mode?b('stop','Stop','go')+(PV.mode==='wait'?b('skip','Skip note'):''):lm==='listen'?b('listen','Listen','go'):lm?b(lm,lm==='wait'?'Start · wait mode':'Start · play along','go')+b('listen','Listen'):b('wait','Wait mode','go')+b('play','Play along')+b('listen','Listen')}</div>`},
+  btn(v){if(v==='lib'){PV.view='lib';stopPieces();renderLib();this.ui();stats();return}if(v==='proj'){toggleProject(curPiece().id);this.ui();fb(CO.goal&&CO.goal.id===curPiece().id?'This is now your project piece. It gets its own slot in your lessons.':'Removed as project piece','ok');return}
+    if(v==='stop'){stopPieces();$('prompt').textContent=curPiece().title;cursorTo(firstIdx());fb('')}else if(v==='skip'){clearTimeout(PV.timer);pAdvance()}else pStart(v)},
   onKey(m){pKey(m)},
   center:()=>60,
   settings:()=>[`<div class="opt"><label for="s_piece">Piece</label><select id="s_piece" data-k="piece">${allPieces().filter(p=>!p.gen||p.id===S.piece).map(p=>`<option value="${esc(p.id)}"${p.id===S.piece?' selected':''}>${esc(p.title)}${p.grade?` · grade ${p.grade}/9`:''}</option>`).join('')}</select></div>`,
@@ -595,6 +612,42 @@ const MODES={
  }
 };
 
+
+/* ---------- pieces library ---------- */
+const LEVELS=['Beginner','Late beginner','Early intermediate','Intermediate'];
+const qpb=t=>{const[a,b]=(t||'4/4').split('/').map(Number);return a*4/b};
+function pinfo(p){const bars=p.rh?p.rh.split('|').length:p.bars||0,time=p.time||'4/4',bpm=p.bpm||p.bpm0||90,sec=Math.round(bars*qpb(time)/bpm*60);
+  return{bars,time,bpm,grade:p.grade||(p.user?0:1),tier:p.tier||(p.user?'Your file':'Beginner'),key:p.key==null?null:(p.minor?MIN[p.key+7]+' minor':MAJ[p.key+7]+' major'),len:sec?`${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')}`:'–'}}
+function toggleProject(id){
+  if(CO.goal&&CO.goal.id===id){const st=CO.goal.step||0,s0=sk('piece');s0.steps=s0.steps||{};s0.steps[id]=st;CO.goal=null;const L=ladder();if(L.cur===id)L.s.step=st}
+  else{const L=ladder(),old=CO.goal;L.s.steps=L.s.steps||{};if(old)L.s.steps[old.id]=old.step||0;let step=L.cur===id?(L.s.step||0):L.done.includes(id)?Math.max(0,pieceSteps(id).findIndex(x=>x.t==='play')):(L.s.steps[id]||0);CO.goal={id,step};ladder()}
+  coSave();
+}
+function pstatus(id){const L=ladder(),rp=(CO.rep||{})[id],tp=(CO.ptempo||{})[id];
+  if(CO.goal&&CO.goal.id===id){const n=pieceSteps(id).length;return{cls:'proj',txt:`Project · step ${Math.min(n,(CO.goal.step||0)+1)} of ${n}`,tp}}
+  if(L.cur===id){const n=pieceSteps(id).length;return{cls:'cur',txt:`Learning now · step ${(L.s.step||0)+1} of ${n}`,tp}}
+  if(L.done.includes(id)){const dd=rp?dayDiff(todayStr(),rp.due):null;return{cls:'done',txt:'Learned'+(dd==null?'':dd<=0?' · review due':` · review in ${dd} day${dd>1?'s':''}`),tp}}
+  return{cls:'',txt:'Not started',tp}}
+function renderLib(){
+  $('score').hidden=true;$('panel').hidden=false;$('prompt').textContent='Pieces';
+  const f=PV.libf||'all',order=[...BASEORD()],list=allPieces().filter(p=>!p.gen&&p.id!=='minuet-g').map(p=>(p.user=USERP.includes(p),p))
+    .sort((a,b)=>{const ia=order.indexOf(a.id),ib=order.indexOf(b.id);return(ia<0?999:ia)-(ib<0?999:ib)});
+  const shown=list.filter(p=>f==='all'||(f==='files'?p.user:(pinfo(p).tier===f)));
+  const counts=t=>list.filter(p=>pinfo(p).tier===t).length;
+  const dots=g=>g?`<i class="dots" aria-label="Difficulty ${g} of 9">${'●'.repeat(Math.min(g,9))}<s>${'●'.repeat(Math.max(0,5-g))}</s></i>`:'';
+  $('panel').innerHTML=`<div class="libhead"><p class="weak" style="margin:0">${list.length} pieces, easiest first. Tap one to open it. The star makes it your project piece.</p>
+   <div class="chips lf">${[['all','All'],...LEVELS.filter(counts).map(t=>[t,t]),...(USERP.length?[['files','Your files']]:[])].map(([k,l])=>`<button type="button" data-libf="${k}" class="${f===k?'sel':''}">${l}</button>`).join('')}</div></div>
+   <div class="pgrid">${shown.map(p=>{const i=pinfo(p),st=pstatus(p.id),isP=st.cls==='proj';
+    return`<div class="pcard ${st.cls}" role="button" tabindex="0" data-open="${esc(p.id)}" aria-label="Open ${esc(p.title)}">
+     <div class="ph"><b>${esc(p.title)}</b><button type="button" class="star" data-proj="${esc(p.id)}" aria-pressed="${isP}" aria-label="${isP?'Remove as project piece':'Make this my project piece'}">${isP?'★':'☆'}</button></div>
+     <span class="by">${esc(p.by||'')}</span>
+     <div class="lvl">${dots(i.grade)}<em>${esc(i.tier)}${i.grade?` · ${i.grade}/9`:''}</em></div>
+     <dl><div><dt>Length</dt><dd>${i.len}</dd></div><div><dt>Bars</dt><dd>${i.bars||'–'}</dd></div><div><dt>Key</dt><dd>${i.key?esc(i.key):'–'}</dd></div><div><dt>Time</dt><dd>${esc(i.time)}</dd></div><div><dt>Tempo</dt><dd>${i.bpm}</dd></div></dl>
+     ${p.note?`<p class="pn">${esc(p.note)}</p>`:''}
+     <div class="pst"><span>${esc(st.txt)}</span>${st.tp?`<i title="Best clean tempo"><u style="width:${st.tp}%"></u></i><b>${st.tp}%</b>`:''}</div></div>`}).join('')||'<p class="weak">Nothing here yet.</p>'}</div>
+   <p class="weak">Length is at the written tempo without repeats. Difficulty is MuseScore's grade out of 9.</p>`;
+}
+
 /* ---------- pieces ---------- */
 const PIECES=[
  {id:'lightly-row',title:'Lightly Row',by:'Traditional',key:0,time:'4/4',bpm:96,
@@ -613,7 +666,7 @@ const PIECES=[
   rh:'D5q G4e A4e B4e C5e|D5q G4q G4q|E5q C5e D5e E5e F#5e|G5q G4q G4q|C5q D5e C5e B4e A4e|B4q C5e B4e A4e G4e|F#4q G4e A4e B4e G4e|A4h.|D5q G4e A4e B4e C5e|D5q G4q G4q|E5q C5e D5e E5e F#5e|G5q G4q G4q|C5q D5e C5e B4e A4e|B4q C5e B4e A4e G4e|A4q B4e A4e G4e F#4e|G4h.',
   lh:'G3h A3q|B3h.|C4h.|B3h.|A3h.|G3h.|D4q B3q G3q|D4q D3q C4q|B3h A3q|B3h.|C4h.|B3h.|A3h.|G3h.|C4q D4q D3q|G3h G2q'},
 ];
-const LIB=[{"id": "gurlitt-op117-1", "title": "The First Lessons, Op. 117 No. 1", "by": "Cornelius Gurlitt", "file": "scores/gurlitt-op117-1.mxl", "grade": 1, "tier": "Beginner", "note": "Five-finger position in C with fingering marked", "src": "https://musescore.com/score/14455060", "bars": 16}, {"id": "mozart-k2", "title": "Minuet in F, K. 2", "by": "W. A. Mozart", "file": "scores/mozart-k2.mxl", "grade": 2, "tier": "Beginner", "note": "Short, F major, simple left hand", "src": "https://musescore.com/score/2084571", "bars": 24}, {"id": "minuet-g-full", "title": "Minuet in G, BWV Anh. 114", "by": "Christian Petzold", "file": "scores/minuet-g-full.mxl", "grade": 2, "tier": "Beginner", "note": "Hands independent, eighth-note runs", "src": "https://musescore.com/score/2086106", "bars": 32}, {"id": "minuet-gm", "title": "Minuet in G minor, BWV Anh. 115", "by": "Christian Petzold", "file": "scores/minuet-gm.mxl", "grade": 2, "tier": "Beginner", "note": "Minor key, steady left-hand line", "src": "https://musescore.com/score/2086136", "bars": 32}, {"id": "soldiers", "title": "Soldier's March, Op. 68 No. 2", "by": "Robert Schumann", "file": "scores/soldiers.mxl", "grade": 2, "tier": "Late beginner", "note": "Dotted rhythms and staccato chords", "src": "https://musescore.com/score/2965566", "bars": 24}, {"id": "march-d", "title": "March in D, BWV Anh. 122", "by": "attr. C. P. E. Bach", "file": "scores/march-d.mxl", "grade": 3, "tier": "Late beginner", "note": "D major, cut time, both hands busy", "src": "https://musescore.com/score/2086206", "bars": 24}, {"id": "musette", "title": "Musette in D, BWV Anh. 126", "by": "Anonymous (Anna Magdalena Bach Notebook)", "file": "scores/musette.mxl", "grade": 3, "tier": "Late beginner", "note": "Hand jumps over a drone bass", "src": "https://musescore.com/score/2086211", "bars": 28}, {"id": "melody", "title": "Melody, Op. 68 No. 1", "by": "Robert Schumann", "file": "scores/melody.mxl", "grade": 3, "tier": "Late beginner", "note": "Singing melody over flowing left hand", "src": "https://musescore.com/score/7054053", "bars": 24}, {"id": "old-french", "title": "Old French Song, Op. 39", "by": "Pyotr Ilyich Tchaikovsky", "file": "scores/old-french.mxl", "grade": 2, "tier": "Late beginner", "note": "G minor, expressive phrasing", "src": "https://musescore.com/score/1170281", "bars": 33}, {"id": "candeur", "title": "Candeur, Op. 100 No. 1", "by": "Friedrich Burgmüller", "file": "scores/candeur.mxl", "grade": 3, "tier": "Late beginner", "note": "Legato melody with left-hand broken chords", "src": "https://musescore.com/score/6675139", "bars": 23}, {"id": "prelude-c", "title": "Prelude in C, BWV 846", "by": "J. S. Bach", "file": "scores/prelude-c.mxl", "grade": 2, "tier": "Early intermediate", "note": "Broken chords throughout, changing harmonies", "src": "https://musescore.com/score/117279", "bars": 35}, {"id": "horseman", "title": "The Wild Horseman, Op. 68 No. 8", "by": "Robert Schumann", "file": "scores/horseman.mxl", "grade": 3, "tier": "Early intermediate", "note": "6/8, melody passes between hands", "src": "https://musescore.com/score/2965526", "bars": 27}, {"id": "gymnopedie", "title": "Gymnopédie No. 1", "by": "Erik Satie", "file": "scores/gymnopedie.mxl", "grade": 2, "tier": "Early intermediate", "note": "Slow, wide left-hand jumps", "src": "https://musescore.com/score/2904571", "bars": 47}, {"id": "arabesque", "title": "Arabesque, Op. 100 No. 2", "by": "Friedrich Burgmüller", "file": "scores/arabesque.mxl", "grade": 4, "tier": "Early intermediate", "note": "Fast sixteenths, A minor", "src": "https://musescore.com/score/5849868", "bars": 33}, {"id": "clementi", "title": "Sonatina Op. 36 No. 1, first movement", "by": "Muzio Clementi", "file": "scores/clementi.mxl", "grade": 3, "tier": "Early intermediate", "note": "Scales and Alberti-style left hand", "src": "https://musescore.com/score/6128005", "bars": 38}, {"id": "fur-elise", "title": "Für Elise, WoO 59", "by": "Ludwig van Beethoven", "file": "scores/fur-elise.mxl", "grade": 5, "tier": "Intermediate", "note": "Full original; long, with a harder middle section", "src": "https://musescore.com/score/4053926", "bars": 106}];
+const LIB=[{"id": "gurlitt-op117-1", "title": "The First Lessons, Op. 117 No. 1", "by": "Cornelius Gurlitt", "file": "scores/gurlitt-op117-1.mxl", "grade": 1, "tier": "Beginner", "note": "Five-finger position in C with fingering marked", "src": "https://musescore.com/score/14455060", "bars": 16, "key": 0, "minor": false, "time": "4/4", "bpm0": 100}, {"id": "mozart-k2", "title": "Minuet in F, K. 2", "by": "W. A. Mozart", "file": "scores/mozart-k2.mxl", "grade": 2, "tier": "Beginner", "note": "Short, F major, simple left hand", "src": "https://musescore.com/score/2084571", "bars": 24, "key": -1, "minor": false, "time": "3/4", "bpm0": 100}, {"id": "minuet-g-full", "title": "Minuet in G, BWV Anh. 114", "by": "Christian Petzold", "file": "scores/minuet-g-full.mxl", "grade": 2, "tier": "Beginner", "note": "Hands independent, eighth-note runs", "src": "https://musescore.com/score/2086106", "bars": 32, "key": 1, "minor": false, "time": "3/4", "bpm0": 126}, {"id": "minuet-gm", "title": "Minuet in G minor, BWV Anh. 115", "by": "Christian Petzold", "file": "scores/minuet-gm.mxl", "grade": 2, "tier": "Beginner", "note": "Minor key, steady left-hand line", "src": "https://musescore.com/score/2086136", "bars": 32, "key": -2, "minor": true, "time": "3/4", "bpm0": 90}, {"id": "soldiers", "title": "Soldier's March, Op. 68 No. 2", "by": "Robert Schumann", "file": "scores/soldiers.mxl", "grade": 2, "tier": "Late beginner", "note": "Dotted rhythms and staccato chords", "src": "https://musescore.com/score/2965566", "bars": 24, "key": 1, "minor": false, "time": "2/4", "bpm0": 120}, {"id": "march-d", "title": "March in D, BWV Anh. 122", "by": "attr. C. P. E. Bach", "file": "scores/march-d.mxl", "grade": 3, "tier": "Late beginner", "note": "D major, cut time, both hands busy", "src": "https://musescore.com/score/2086206", "bars": 24, "key": 2, "minor": false, "time": "2/2", "bpm0": 144}, {"id": "musette", "title": "Musette in D, BWV Anh. 126", "by": "Anonymous (Anna Magdalena Bach Notebook)", "file": "scores/musette.mxl", "grade": 3, "tier": "Late beginner", "note": "Hand jumps over a drone bass", "src": "https://musescore.com/score/2086211", "bars": 28, "key": 2, "minor": false, "time": "2/4", "bpm0": 90}, {"id": "melody", "title": "Melody, Op. 68 No. 1", "by": "Robert Schumann", "file": "scores/melody.mxl", "grade": 3, "tier": "Late beginner", "note": "Singing melody over flowing left hand", "src": "https://musescore.com/score/7054053", "bars": 24, "key": 0, "minor": false, "time": "4/4", "bpm0": 120}, {"id": "old-french", "title": "Old French Song, Op. 39", "by": "Pyotr Ilyich Tchaikovsky", "file": "scores/old-french.mxl", "grade": 2, "tier": "Late beginner", "note": "G minor, expressive phrasing", "src": "https://musescore.com/score/1170281", "bars": 33, "key": -2, "minor": true, "time": "2/4", "bpm0": 100}, {"id": "candeur", "title": "Candeur, Op. 100 No. 1", "by": "Friedrich Burgmüller", "file": "scores/candeur.mxl", "grade": 3, "tier": "Late beginner", "note": "Legato melody with left-hand broken chords", "src": "https://musescore.com/score/6675139", "bars": 23, "key": 0, "minor": false, "time": "4/4", "bpm0": 118}, {"id": "prelude-c", "title": "Prelude in C, BWV 846", "by": "J. S. Bach", "file": "scores/prelude-c.mxl", "grade": 2, "tier": "Early intermediate", "note": "Broken chords throughout, changing harmonies", "src": "https://musescore.com/score/117279", "bars": 35, "key": 0, "minor": false, "time": "4/4", "bpm0": 90}, {"id": "horseman", "title": "The Wild Horseman, Op. 68 No. 8", "by": "Robert Schumann", "file": "scores/horseman.mxl", "grade": 3, "tier": "Early intermediate", "note": "6/8, melody passes between hands", "src": "https://musescore.com/score/2965526", "bars": 27, "key": 0, "minor": true, "time": "6/8", "bpm0": 120}, {"id": "gymnopedie", "title": "Gymnopédie No. 1", "by": "Erik Satie", "file": "scores/gymnopedie.mxl", "grade": 2, "tier": "Early intermediate", "note": "Slow, wide left-hand jumps", "src": "https://musescore.com/score/2904571", "bars": 47, "key": 2, "minor": false, "time": "3/4", "bpm0": 80}, {"id": "arabesque", "title": "Arabesque, Op. 100 No. 2", "by": "Friedrich Burgmüller", "file": "scores/arabesque.mxl", "grade": 4, "tier": "Early intermediate", "note": "Fast sixteenths, A minor", "src": "https://musescore.com/score/5849868", "bars": 33, "key": 0, "minor": true, "time": "2/4", "bpm0": 126}, {"id": "clementi", "title": "Sonatina Op. 36 No. 1, first movement", "by": "Muzio Clementi", "file": "scores/clementi.mxl", "grade": 3, "tier": "Early intermediate", "note": "Scales and Alberti-style left hand", "src": "https://musescore.com/score/6128005", "bars": 38, "key": 0, "minor": false, "time": "2/2", "bpm0": 200}, {"id": "fur-elise", "title": "Für Elise, WoO 59", "by": "Ludwig van Beethoven", "file": "scores/fur-elise.mxl", "grade": 5, "tier": "Intermediate", "note": "Full original; long, with a harder middle section", "src": "https://musescore.com/score/4053926", "bars": 106, "key": 0, "minor": true, "time": "3/8", "bpm0": 72}];
 PIECES.push(...LIB);
 const DV={w:16,h:8,q:4,e:2,s:1},TY={w:'whole',h:'half',q:'quarter',e:'eighth',s:'16th'};
 function toXML(p){
@@ -632,7 +685,7 @@ function toXML(p){
   return x+'</part></score-partwise>';
 }
 
-let OS=null,OSP=null;const PV={ev:[],i:0,mode:null,need:new Set(),got:new Set(),err:0,hits:0,timer:0,nodes:[],exp:[],extra:0,offs:[],sched:0,t0:0,start:0,ts0:0,spb:.6,end:0,lastBar:0,beats:4};
+let OS=null,OSP=null;const PV={view:'lib',libf:'all',ev:[],i:0,mode:null,need:new Set(),got:new Set(),err:0,hits:0,timer:0,nodes:[],exp:[],extra:0,offs:[],sched:0,t0:0,start:0,ts0:0,spb:.6,end:0,lastBar:0,beats:4};
 let USERP=[];try{USERP=JSON.parse(localStorage.getItem('pianoPracticeFiles')||'[]')}catch(e){}
 const allPieces=()=>[...PIECES,...USERP,...Object.values(GEN)];
 const curPiece=()=>allPieces().find(p=>p.id===S.piece)||PIECES[0];
@@ -873,7 +926,7 @@ function coSave(){try{localStorage.setItem('pianoCoach1',JSON.stringify(CO))}cat
 const SK={tech:{name:'Technique',cat:'tech',max:5},read:{name:'Note reading',cat:'read',max:6},keys:{name:'Key signatures',cat:'read',max:5},
  intervals:{name:'Intervals by sight',cat:'read',max:4},rhythm:{name:'Rhythm',cat:'rhythm',max:5},chords:{name:'Chord reading',cat:'harm',max:5},
  comp:{name:'Chord charts',cat:'harm',max:5},ear:{name:'Intervals by ear',cat:'ear',max:4},echo:{name:'Play it back',cat:'ear',max:4},
- jam:{name:'Improvising',cat:'ear',max:5},piece:{name:'Pieces',cat:'rep',max:99},sight:{name:'Sight-reading',cat:'sight',max:5},rep:{name:'Repertoire',cat:'rep2',max:99}};
+ jam:{name:'Improvising',cat:'ear',max:5},piece:{name:'Pieces',cat:'rep',max:99},sight:{name:'Sight-reading',cat:'sight',max:5},rep:{name:'Repertoire',cat:'rep2',max:99},proj:{name:'Project piece',cat:'rep3',max:99}};
 const CATS={tech:'Technique',read:'Reading',rhythm:'Rhythm',harm:'Chords',ear:'Ear',rep:'Pieces',sight:'Sight-reading'};
 const CATGOAL={read:['classical','fund'],rhythm:['fund','classical','chords'],harm:['chords','fund'],ear:['ear'],tech:['classical','fund'],rep:['classical']};
 const GOALS=[['classical','Read and play classical pieces'],['chords','Play songs from chord charts'],['ear','Play by ear and improvise'],['fund','Solid fundamentals']];
@@ -891,6 +944,7 @@ const TIPS={
  jam:'Play a short idea, repeat it with one change, then leave a gap.',
  piece:'Small chunks, slowly, hands separately first. Speed comes from accurate repetitions.',
  sight:'Take 20 seconds first: key, time signature, lowest and highest notes. Then keep going and never stop to fix a mistake.',
+ proj:'Your bigger piece, one small step a day. Slow and accurate now makes it fast later.',
  rep:'Play it through like a performance. Pieces you revisit at growing intervals stay in your fingers.'};
 
 /* ---------- levels → exercise settings ---------- */
@@ -936,8 +990,10 @@ const FING={five:'Fingers 1-2-3-4-5, one finger per key, both hands.',arp:'Right
   scale:k=>k==='F'?'Right hand 1-2-3-4, thumb under onto C, 1-2-3-4. Left hand 5-4-3-2-1, 3 over, 2-1.':k==='Bb'||k==='Eb'?'Flat-key scales start on finger 2 or 3 in the right hand. Thumbs land on C and F.':'Right hand 1-2-3, thumb under, 1-2-3-4-5. Left hand 5-4-3-2-1, 3 over, 2-1.'};
 
 /* ---------- pieces as a ladder of steps ---------- */
-const PORDER=()=>{const base=['lightly-row','twinkle','au-clair','ode-to-joy',...LIB.map(p=>p.id),...USERP.map(p=>p.id)],f=CO.goal&&(CO.goal.file||(base.includes(CO.goal.id)?CO.goal.id:'')),s=CO.skills.piece||{};
-  if(f&&base.includes(f)&&!(s.done||[]).includes(f)&&goalNeeds().pct>=100){const i=base.indexOf(f),at=s.idx||0;if(i>at){base.splice(i,1);base.splice(at,0,f)}}return base};
+const BASEORD=()=>['lightly-row','twinkle','au-clair','ode-to-joy',...LIB.map(p=>p.id),...USERP.map(p=>p.id)];
+function ladder(){const s=sk('piece');if(!s.done)s.done=BASEORD().slice(0,s.idx||0);const pj=CO.goal&&CO.goal.id,ord=BASEORD().filter(id=>id!==pj),cur=ord.find(id=>!s.done.includes(id))||null;
+  if(s.cur!==cur){s.steps=s.steps||{};if(s.cur!==undefined){if(s.cur)s.steps[s.cur]=s.step||0;s.step=s.steps[cur]||0}s.cur=cur}return{ord,cur,done:s.done,s}}
+const PORDER=()=>ladder().ord;
 function pieceSteps(id){const p=allPieces().find(x=>x.id===id),bars=p?(p.rh?p.rh.split('|').length:p.bars||0):0,secs=bars>8?Math.ceil(bars/8):1,st=[{t:'listen'}];
   for(let s=0;s<secs;s++){const f=secs>1?s*8+1:1,to=secs>1?Math.min(bars,(s+1)*8):0;st.push({t:'wait',h:'right',f,to},{t:'wait',h:'left',f,to},{t:'wait',h:'both',f,to})}
   st.push({t:'play',h:'both',pct:60},{t:'play',h:'both',pct:80},{t:'play',h:'both',pct:100});return st}
@@ -1028,7 +1084,7 @@ function progressView(){
   else if(v==='sight'){const h=sk('sight').hist.slice(-20);
     if(h.length<2){body='';cap='Your first-try sight-reading scores show up after two days.'}
     else{body=lineSVG(h.map(x=>x.acc),0,100,t=>Math.round(t)+'%',h.map(x=>shortD(x.d)),'First-try sight-reading score');cap='First-try score on each day\'s new piece. Fresh music every day, so this is your true reading level.'}}
-  else{const ids=[...new Set([...Object.keys(CO.rep||{}),PORDER()[sk('piece').idx||0]])].filter(id=>id&&allPieces().some(p=>p.id===id));
+  else{const ids=[...new Set([...Object.keys(CO.rep||{}),ladder().cur])].filter(id=>id&&allPieces().some(p=>p.id===id));
     body=ids.length?`<div class="pt">${ids.map(id=>{const p=allPieces().find(x=>x.id===id),t=(CO.ptempo||{})[id]||0;return`<div><span>${esc(p.title)}</span><i><u style="width:${t}%"></u></i><b>${t}%</b></div>`}).join('')}</div>`:'';
     cap=ids.length?'Fastest clean play-along for each piece, as a share of its written tempo.':'Tempo progress shows up once you reach play-along on a piece.'}
   return`<div class="seg" role="tablist">${[['min','Minutes'],['read','Reading speed'],['sight','Sight-reading'],['tempo','Piece tempo']].map(([k,l])=>`<button type="button" data-pv="${k}" aria-selected="${k===v}">${l}</button>`).join('')}</div>${body}<p class="weak">${cap}</p>`;
@@ -1045,11 +1101,15 @@ function mkBlock(id,mins,date,g,gn){
       tip:(typeof FING[ty]==='function'?FING[ty](it.split('-')[1]):FING[ty])+' '+TIPS.tech,apply:{piece:p.id,pHands:stg.h,pFrom:1,pTo:0,pClick:true},pmode:stg.t,bpm:stg.bpm||72,target:{kind:'runs',n:3}})}
   if(id==='sight'){const p=genSight(date,l);return Object.assign(b,{mode:'pieces',desc:`${LDESC.sight(l)} · new today`,apply:{piece:p.id,pHands:l<=2?'right':'both',pFrom:1,pTo:0,pClick:true},pmode:'play',bpm:p.bpm,target:{kind:'runs',n:2}})}
   if(id==='rep'){const d=repDue(date);return d.length?repBlock(d[0],mins):null}
-  if(id==='piece'){const ord=PORDER();let pid=ord[s.idx||0],step;
-    if(!pid){pid=ord[Math.floor(hsh(date+'p')*ord.length)];step={t:'play',h:'both',pct:100}}else step=pieceSteps(pid)[s.step||0]||{t:'play',h:'both',pct:100};
+  if(id==='piece'){const L=ladder();let pid=L.cur,step;
+    if(!pid){const pool=L.done.filter(x=>allPieces().some(p=>p.id===x));if(!pool.length)return null;pid=pool[Math.floor(hsh(date+'p')*pool.length)];step={t:'play',h:'both',pct:100}}
+    else step=pieceSteps(pid)[L.s.step||0]||{t:'play',h:'both',pct:100};
     const p=allPieces().find(x=>x.id===pid)||PIECES[0];
-    return Object.assign(b,{mode:'pieces',title:p.title,desc:(s.idx>=ord.length?'Review · ':'')+stepDesc(step),apply:{piece:p.id,pHands:step.h||'both',pFrom:step.f||1,pTo:step.to||0,pClick:true},
+    return Object.assign(b,{mode:'pieces',title:p.title,desc:(L.cur?'':'Review · ')+stepDesc(step),apply:{piece:p.id,pHands:step.h||'both',pFrom:step.f||1,pTo:step.to||0,pClick:true},
       pmode:step.t,pct:step.pct||100,target:{kind:'runs',n:step.t==='listen'?1:3}})}
+  if(id==='proj'){if(!CO.goal)return null;const pid=CO.goal.id,p=allPieces().find(x=>x.id===pid);if(!p)return null;const st=pieceSteps(pid),k=Math.min(CO.goal.step||0,st.length-1),step=st[k];
+    return Object.assign(b,{mode:'pieces',title:'Project: '+p.title,projId:pid,desc:`Step ${k+1} of ${st.length} · ${stepDesc(step)}`,
+      apply:{piece:pid,pHands:step.h||'both',pFrom:step.f||1,pTo:step.to||0,pClick:true},pmode:step.t,pct:step.pct||100,target:{kind:'runs',n:step.t==='listen'?1:3}})}
   const ap=Object.assign({},LV[id](l));b.apply=ap;b.mode={read:'notes',ear:'intervals'}[id]||id;b.desc=LDESC[id](l);
   if(id==='rhythm'){b.bpm=RBPM[l-1];b.target={kind:'takes',n:Math.max(2,Math.round(mins))};b.desc+=` · ${b.target.n} takes`}
   else if(id==='comp'){b.bpm=CBPM[l-1];b.target={kind:'takes',n:Math.max(1,Math.round(mins/2))};b.desc+=` · ${b.target.n} take${b.target.n>1?'s':''}`}
@@ -1067,12 +1127,12 @@ function planDay(mins,date,skills,coach){
     ids.sort((a,b)=>(foc.includes(b)-foc.includes(a))||(gf.includes(b)-gf.includes(a))||gap(b)-gap(a)||hsh(date+a)-hsh(date+b));return ids[0]};
   const add=(id,m)=>{if(!id||used.has(id))return;const bl=mkBlock(id,m,date,g,gn);if(!bl)return;used.add(id);B.push(bl)};
   const fin=m=>{if(used.has('jam')&&used.has('echo')){add(pick(cats[2])||pick(cats[3]),m);return}add(!used.has('jam')&&(used.has('echo')||hsh(date+'f')<.5)?'jam':'echo',m)};
-  const core=pick(cats[0]),rp=repDue(date).length>0;
+  const core=pick(cats[0]),rp=repDue(date).length>0,pj=!!(CO.goal&&allPieces().some(p=>p.id===CO.goal.id));
   if(mins<=5){add('sight',3);add('tech',2)}
   else if(mins<=10){add('tech',2);add('sight',2);add(rp?'rep':core,2);add('piece',4)}
-  else if(mins<=20){add('tech',3);add('sight',3);add(core,4);add('piece',6);if(rp)add('rep',4);else fin(4)}
-  else if(mins<=30){add('tech',4);add('sight',3);add(core,5);add(pick(cats[1]),4);add('piece',8);if(rp)add('rep',3);else add(used.has('comp')?'jam':'comp',3);fin(3)}
-  else{add('tech',5);add('sight',4);add(core,6);add(pick(cats[1]),5);add('piece',12);if(rp)add('rep',4);add(pick(cats[2]),4);add(used.has('comp')?'jam':'comp',5);fin(4)}
+  else if(mins<=20){add('tech',3);add('sight',3);add(core,4);add('piece',pj?5:6);if(pj)add('proj',5);else if(rp)add('rep',4);else fin(4)}
+  else if(mins<=30){add('tech',4);add('sight',3);add(core,5);add(pick(cats[1]),4);add('piece',pj?6:8);if(pj)add('proj',5);if(rp)add('rep',3);else add(used.has('comp')?'jam':'comp',3);if(!pj)fin(3)}
+  else{add('tech',5);add('sight',4);add(core,6);add(pick(cats[1]),5);add('piece',pj?9:12);if(pj)add('proj',8);if(rp)add('rep',4);if(!pj)add(pick(cats[2]),4);add(used.has('comp')?'jam':'comp',5);fin(4)}
   return{blocks:B,focus:SK[core]?SK[core].cat:'read'};
 }
 function placementBlocks(){const t=(id,o)=>Object.assign({skill:id,probe:true,tip:TIPS[id]},o);return[
@@ -1108,10 +1168,15 @@ function finishBlock(b,skip){
   if(b.skill==='rep'){const e=CO.rep[b.repId]||(CO.rep[b.repId]={iv:2});e.last=LES.date;e.best=Math.max(e.best||0,b.best);
     if(b.pass){e.iv=Math.min(60,(e.iv||2)*2);CO.ptempo[b.repId]=Math.max(CO.ptempo[b.repId]||0,100);r.msg=`Solid · next review in ${e.iv} days`}
     else{e.iv=Math.max(2,Math.round((e.iv||2)/2));r.msg=`A bit rusty · back in ${e.iv} days`}e.due=addDays(LES.date,e.iv);return}
-  if(b.skill==='piece'){const ord=PORDER();if(b.pass&&(s.idx||0)<ord.length){const pid=ord[s.idx||0],steps=pieceSteps(pid),cs=steps[s.step||0]||{};
-      if(cs.t==='play')CO.ptempo[pid]=Math.max(CO.ptempo[pid]||0,cs.pct||100);s.step=(s.step||0)+1;
-      if(s.step>=steps.length){s.idx=(s.idx||0)+1;s.step=0;s.lvl=s.idx+1;s.done=[...(s.done||[]),pid];CO.rep[pid]={iv:2,due:addDays(LES.date,2),last:LES.date,best:b.best};r.msg=`Learned ${b.title} · it joins your repertoire`}else r.msg='Step complete: '+stepDesc(steps[s.step]).replace(/^./,c=>c.toLowerCase())+' next'}
+  if(b.skill==='piece'){const L=ladder(),pid=b.apply.piece;if(b.pass&&L.cur===pid){const steps=pieceSteps(pid),cs=steps[L.s.step||0]||{};
+      if(cs.t==='play')CO.ptempo[pid]=Math.max(CO.ptempo[pid]||0,cs.pct||100);L.s.step=(L.s.step||0)+1;
+      if(L.s.step>=steps.length){L.s.done.push(pid);L.s.step=0;L.s.lvl=L.s.done.length+1;CO.rep[pid]={iv:2,due:addDays(LES.date,2),last:LES.date,best:b.best};r.msg=`Learned ${b.title} · it joins your repertoire`}
+      else r.msg='Step complete: '+stepDesc(steps[L.s.step]).replace(/^./,c=>c.toLowerCase())+' next'}
     else r.msg=b.pass?'Good review':'Same step next time';return}
+  if(b.skill==='proj'){const G=CO.goal;if(!G||G.id!==b.projId){r.msg='Project changed';return}const steps=pieceSteps(G.id),cs=steps[G.step||0]||{};
+    if(b.pass){if(cs.t==='play')CO.ptempo[G.id]=Math.max(CO.ptempo[G.id]||0,cs.pct||100);G.step=(G.step||0)+1;
+      if(G.step>=steps.length){const L=ladder();if(!L.done.includes(G.id))L.done.push(G.id);CO.rep[G.id]={iv:2,due:addDays(LES.date,2),last:LES.date,best:b.best};CO.goal=null;r.msg='Project complete · it joins your repertoire'}
+      else r.msg=`Next: ${stepDesc(steps[G.step]).replace(/^./,c=>c.toLowerCase())}`}else r.msg='Same step next time';return}
   if(b.skill==='tech'){const items=s.items||(s.items={}),it=items[b.item]||(items[b.item]={stage:0,last:''});it.last=LES.date;
     if(b.pass){it.stage=Math.min(6,it.stage+1);r.msg=it.stage>=6?'Pattern mastered':'Next stage unlocked'}else r.msg='Same stage next time';
     if(s.lvl<SK.tech.max&&TPOOL[s.lvl].every(x=>(items[x]||{}).stage>=3)){s.lvl++;r.msg+=` · technique level ${s.lvl}`}return}
@@ -1126,7 +1191,7 @@ function endLesson(){
   const mins=Math.max(1,Math.round((Date.now()-L.t0)/60000));
   if(L.kind==='placement'){CO.placed=true;const r=sk('read').lvl,c=sk('chords').lvl,e=sk('echo').lvl;
     sk('tech').lvl=r>=4?2:1;sk('sight').lvl=r>=5?3:r>=4?2:1;sk('intervals').lvl=r>=4?2:1;sk('ear').lvl=Math.max(1,e-1);sk('comp').lvl=c>=3?2:1;sk('jam').lvl=1;
-    const p=sk('piece');p.idx=r>=4?2:0;p.step=0;p.lvl=p.idx+1}
+    const p=sk('piece');p.done=BASEORD().slice(0,r>=4?2:0);p.step=0;p.lvl=p.done.length+1;delete p.idx}
   if(L.res.some(x=>x.msg!=='Skipped'))CO.hist.push({d:L.date,kind:L.kind,mins,res:L.res.map(x=>({skill:x.skill,acc:x.acc==null?null:Math.round(x.acc*100),msg:x.msg}))});
   if(CO.hist.length>400)CO.hist.shift();coSave();
   const keep=S.bpm;Object.assign(S,L.saved);S.mode='today';try{localStorage.removeItem('pianoLesSaved')}catch(e){}
@@ -1162,35 +1227,31 @@ function renderToday(){
     else{const pl=planDay(CO.mins,d,sim,coach);for(const b of pl.blocks)(sim[b.skill]||(sim[b.skill]={lvl:1})).last=d;lab=d===T&&doneToday?`${mins} min`:CATS[pl.focus];cls=d===T?(doneToday?'done today':'today'):''}
     days+=`<div class="day ${cls}"><b>${dn}</b><span>${lab}</span></div>`}
   h+=`<div class="tcard"><h2>This week</h2><div class="week">${days}</div></div>`;
-  const gn=goalNeeds();
-  h+=`<div class="tcard"><div class="thead"><h2>Goal piece</h2>${gn.goal?`<span>${gn.pct}% ready</span>`:''}</div>
-   <label class="sr" for="goalSel">Goal piece</label><select id="goalSel" class="wide"><option value="">Pick a piece to work toward</option>${GOALP.map(x=>`<option value="${x.id}"${gn.goal&&gn.goal.id===x.id?' selected':''}>${esc(x.title)} · ${esc(x.by)}</option>`).join('')}</select>
-   ${gn.goal?`<div class="gbar"><u style="width:${gn.pct}%"></u></div>${gn.unmet.length?`<p class="lbl">Still to build. Lessons lean toward these.</p><ul class="need">${gn.unmet.slice(0,5).map(u=>`<li><span>${esc(u.label)}</span><em>${esc(u.cur)}</em></li>`).join('')}</ul>`
-     :LIB.some(x=>x.id===gn.goal.id)?`<p><b>You're ready for ${esc(gn.goal.title)}.</b> It's in your library and is now your next piece.</p>`
-     :`<p><b>You're ready for ${esc(gn.goal.title)}.</b> Download its MusicXML (see your pieces list), open it in the Pieces tab, then choose it here. It becomes your next piece.</p>
-       <label class="sr" for="goalFile">Score file for your goal</label><select id="goalFile" class="wide"><option value="">Choose the opened file</option>${USERP.map(f=>`<option value="${esc(f.id)}"${CO.goal.file===f.id?' selected':''}>${esc(f.title)}</option>`).join('')}</select>`}`
-   :'<p class="weak">Pick a piece you want to play. The coach works out the skills it needs and steers your lessons toward them.</p>'}</div>`;
+  {const G=CO.goal&&allPieces().find(p=>p.id===CO.goal.id),gn=goalNeeds();
+   if(G){const st=pieceSteps(G.id),k=Math.min(CO.goal.step||0,st.length-1);
+     h+=`<div class="tcard"><div class="thead"><h2>Project piece</h2>${gn.pct!=null?`<span>${gn.pct}% ready</span>`:''}</div><p style="margin:0"><b>${esc(G.title)}</b> · ${esc(G.by||'')}</p>
+      <div class="gbar"><u style="width:${Math.round(100*k/st.length)}%"></u></div><p class="weak" style="margin-top:4px">Step ${k+1} of ${st.length}: ${esc(stepDesc(st[k]))}</p>
+      ${gn.unmet.length?`<p class="lbl">Skills to build alongside it. Lessons lean toward these.</p><ul class="need">${gn.unmet.slice(0,4).map(u=>`<li><span>${esc(u.label)}</span><em>${esc(u.cur)}</em></li>`).join('')}</ul>`:''}
+      <div class="two"><button class="ghost" type="button" data-act="openproj">Open it</button><button class="ghost" type="button" data-act="lib">Change project</button></div></div>`}
+   else h+=`<div class="tcard"><h2>Project piece</h2><p class="weak" style="margin-top:0">Pick a bigger piece to work on a step at a time, alongside your regular pieces. Star any piece in the library.</p><button class="ghost" type="button" data-act="lib">Browse the library</button></div>`}
   const reps=Object.entries(CO.rep||{}).filter(([id])=>allPieces().some(p=>p.id===id)).sort((a,b)=>a[1].due.localeCompare(b[1].due));
   if(reps.length)h+=`<div class="tcard"><h2>Repertoire</h2><ul class="rep">${reps.map(([id,r])=>{const p=allPieces().find(x=>x.id===id),dd=dayDiff(T,r.due),ago=r.last?dayDiff(r.last,T):null;
     return`<li><div><b>${esc(p.title)}</b><span>${ago===0?'Played today':ago===1?'Played yesterday':ago!=null?`Played ${ago} days ago`:''} · best ${r.best||0}%</span></div><em class="${dd<=0?'due':''}">${dd<0?`Overdue ${-dd} day${dd<-1?'s':''}`:dd===0?'Due today':`In ${dd} day${dd>1?'s':''}`}</em><button type="button" data-rep="${esc(id)}">Play</button></li>`}).join('')}</ul></div>`;
   const ids=['read','sight','keys','intervals','rhythm','chords','comp','ear','echo','jam','tech'];
-  {const ord=PORDER(),ps=sk('piece'),done=new Set(ps.done||[]),cur=ord[ps.idx||0];
-   h+=`<div class="tcard"><div class="thead"><h2>Your library</h2><span>${done.size} of ${ord.length} learned</span></div><ol class="lib">${ord.map(id=>{const p=allPieces().find(x=>x.id===id);if(!p)return'';const g=p.grade||1,st=done.has(id)?'Learned':id===cur?'Learning now':'';
-     return`<li class="${done.has(id)?'done':id===cur?'cur':''}"><div><b>${esc(p.title)}</b><span>${esc(p.by||'')}${p.tier?' · '+esc(p.tier):''}</span></div><i title="Difficulty ${g} of 9" aria-label="Difficulty ${g} of 9">${'●'.repeat(g)}<s>${'●'.repeat(Math.max(0,5-g))}</s></i><em>${st}</em></li>`}).join('')}</ol><p class="weak">Dots show MuseScore's difficulty grade (out of 9). Pieces are ordered easiest first; your goal piece moves up once you're ready for it.</p></div>`}
   h+=`<div class="tcard"><h2>Your levels</h2><div class="lv">${ids.map(id=>{const s=sk(id);return`<div><span>${SK[id].name}</span><i><u style="width:${Math.round(100*s.lvl/SK[id].max)}%"></u></i><b>${s.lvl}/${SK[id].max}</b></div>`}).join('')}</div>
-   <p class="weak">Current piece: ${esc(((allPieces().find(x=>x.id===PORDER()[sk('piece').idx||0]))||{title:'all learned, now reviewing'}).title)}</p></div>`;
+   <p class="weak">Current piece: ${esc(((allPieces().find(x=>x.id===ladder().cur))||{title:'all learned, now reviewing'}).title)} · <button type="button" class="lnk2" data-act="lib">Browse the library</button></p></div>`;
   h+=`<div class="tcard"><h2>Progress</h2><div id="pview">${progressView()}</div></div>`;
   p.innerHTML=h;
 }
 function summaryText(){
   const T=todayStr(),from=addDays(T,-6),wk=CO.hist.filter(h=>h.d>=from),mins=wk.reduce((a,h)=>a+h.mins,0),by={};
   wk.forEach(h=>h.res.forEach(r=>{if(r.acc==null)return;(by[r.skill]=by[r.skill]||[]).push(r)}));
-  const ps=sk('piece'),pid=PORDER()[ps.idx||0],pp=pid&&allPieces().find(x=>x.id===pid);
+  const L=ladder(),ps=L.s,pid=L.cur,pp=pid&&allPieces().find(x=>x.id===pid);
   let t=`Piano coach summary · ${from} to ${T}\nLessons: ${wk.length} (${mins} min) · streak ${streak()} day${streak()===1?'':'s'}\nGoals: ${GOALS.filter(g=>CO.goals[g[0]]).map(g=>g[1]).join('; ')}\n\nLevels:\n`;
   t+=Object.keys(SK).filter(k=>k!=='piece'&&k!=='rep').map(k=>`- ${SK[k].name}: ${sk(k).lvl}/${SK[k].max} (${LDESC[k]?LDESC[k](sk(k).lvl):''})`).join('\n');
   t+=`\n- Pieces: ${pp?`${pp.title}, next step: ${stepDesc(pieceSteps(pid)[ps.step||0]||{t:'play',pct:100})}`:'library finished, reviewing'}\n\nThis week by skill:\n`;
   t+=Object.keys(by).map(k=>{const a=by[k],avg=Math.round(a.reduce((x,r)=>x+r.acc,0)/a.length);return`- ${SK[k].name}: ${a.length} block${a.length>1?'s':''}, average ${avg}%${a.some(r=>/Eased|Level up/.test(r.msg))?' · '+a.filter(r=>/Eased|Level up/.test(r.msg)).map(r=>r.msg).join(', '):''}`}).join('\n')||'- No practice logged';
-  const gn=goalNeeds();if(gn.goal)t+=`\n\nGoal piece: ${gn.goal.title} (${gn.goal.by}), ${gn.pct}% ready${gn.unmet.length?'. Still needs: '+gn.unmet.map(u=>`${u.label} (${u.cur})`).join('; '):''}`;
+  const gn=goalNeeds(),PJ=CO.goal&&allPieces().find(p=>p.id===CO.goal.id);if(PJ)t+=`\n\nProject piece: ${PJ.title} (${PJ.by||''}), step ${(CO.goal.step||0)+1} of ${pieceSteps(PJ.id).length}${gn.pct!=null?`, ${gn.pct}% ready`:''}`;if(gn.goal&&gn.unmet.length)t+=`${gn.unmet.length?'. Still needs: '+gn.unmet.map(u=>`${u.label} (${u.cur})`).join('; '):''}`;
   const rp=Object.entries(CO.rep||{});if(rp.length)t+=`\n\nRepertoire: ${rp.map(([id,r])=>{const p=allPieces().find(x=>x.id===id);return`${p?p.title:id} (next review ${r.due}, best ${r.best||0}%)`}).join('; ')}`;
   if(CO.coach&&CO.coach.note)t+=`\n\nCoach note in effect: ${CO.coach.note}${CO.coach.until?` (until ${CO.coach.until})`:''}`;
   return t+'\n\nPlease review and reply with a coach update for the app (note, focus skills, any level changes, until date).';
@@ -1198,7 +1259,7 @@ function summaryText(){
 function applyCoach(txt){const m=txt.match(/\{[\s\S]*\}/);if(!m)throw Error('No update found');const u=JSON.parse(m[0]);
   if(u.levels)for(const[k,v]of Object.entries(u.levels))if(SK[k]&&k!=='piece'){const s=sk(k);s.lvl=Math.max(1,Math.min(SK[k].max,Math.round(+v)||s.lvl));s.pass=s.fail=0}
   const focus=(u.focus||[]).filter(f=>SK[f]||CATS[f]);CO.coach={note:String(u.note||'').slice(0,600),focus,until:/^\d{4}-\d\d-\d\d$/.test(u.until||'')?u.until:addDays(todayStr(),7),date:todayStr()};
-  if(u.goal&&GOALP.some(x=>x.id===u.goal))CO.goal={id:u.goal,file:(CO.goal&&CO.goal.id===u.goal&&CO.goal.file)||''};
+  if(u.goal&&allPieces().some(x=>x.id===u.goal)&&!(CO.goal&&CO.goal.id===u.goal))toggleProject(u.goal);
   if(u.goals)for(const g of GOALS)if(g[0]in u.goals)CO.goals[g[0]]=!!u.goals[g[0]];coSave()}
 async function copyText(t){try{await navigator.clipboard.writeText(t);return true}catch(e){return false}}
 const TODAY={
@@ -1349,7 +1410,7 @@ function renderSettings(){$('setTitle').textContent=M().title+' settings';$('set
 /* ---------- flow ---------- */
 function next(){t0=performance.now();hint([]);if(!sprint)fb('');M().next()}
 function setMode(m){if(!MODES[m])m='today';stopRun();if(S.mode==='pieces'&&m!=='pieces')stopPieces();stopComp();stopJam();
-  const pan=['today','comp','jam'].includes(m);$('staff').style.display=m==='pieces'||pan?'none':'';$('score').hidden=m!=='pieces';$('panel').hidden=!pan;S.mode=m;sprint=null;busy=false;Q=null;save();
+  const pan=['today','comp','jam'].includes(m);$('staff').style.display=m==='pieces'||pan?'none':'';$('score').hidden=true;$('panel').hidden=!pan;S.mode=m;sprint=null;busy=false;Q=null;save();
   document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.m===m));
   $('play').hidden=m!=='play';$('answers').hidden=m==='play'||m==='today';renderSettings();stats();next();lbar();
   requestAnimationFrame(()=>centerOn(M().center()))}
@@ -1362,14 +1423,14 @@ function start(){
     if(k==='lat'){S.lat=+e.target.value;$('latVal').textContent=S.lat+' ms';save();return}
     if(['pHands','pClick','pFrom','pTo'].includes(k)){stopPieces();S[k]=e.target.type==='checkbox'?e.target.checked:['pTempo','pFrom','pTo'].includes(k)?Math.max(0,+e.target.value||0):e.target.value;
       if(k==='pFrom'&&!S.pFrom)S.pFrom=1;tempoLbl();save();if(k==='pFrom'||k==='pTo')cursorTo(firstIdx());if(k==='pHands')pCenter();stats();return}
-    if(k==='piece'){S.piece=e.target.value;save();stats();loadPiece();return}
+    if(k==='piece'){S.piece=e.target.value;save();PV.view='score';$('panel').hidden=true;$('score').hidden=false;stats();loadPiece();MODES.pieces.ui();return}
     const v=e.target.type==='checkbox'?e.target.checked:e.target.value;S[k]=(k==='ledger')?+v:v;save();
     if(k==='iMode')renderSettings();setMode(S.mode)});
   $('settings').addEventListener('input',e=>{if(e.target.id==='s_lat')$('latVal').textContent=e.target.value+' ms';});
   $('settings').addEventListener('change',e=>{if(e.target.id!=='pFile'||!e.target.files[0])return;const f=e.target.files[0],rd=new FileReader(),bin=/\.mxl$/i.test(f.name);
     rd.onload=()=>{const id='file:'+f.name,entry={id,title:f.name.replace(/\.(musicxml|xml|mxl)$/i,''),by:'Your file',xml:rd.result};
       USERP=USERP.filter(p=>p.id!==id);USERP.push(entry);try{localStorage.setItem('pianoPracticeFiles',JSON.stringify(USERP))}catch(err){fb('Opened, but too large to remember after you close the page','')}
-      S.piece=id;save();renderSettings();stats();loadPiece()};
+      S.piece=id;save();renderSettings();stats();PV.view='score';$('panel').hidden=true;$('score').hidden=false;loadPiece();MODES.pieces.ui()};
     bin?rd.readAsBinaryString(f):rd.readAsText(f)});
   $('settings').addEventListener('click',e=>{
     if(e.target.id==='sprintBtn'&&!sprint){A();startSprint();renderSettings()}
@@ -1405,11 +1466,18 @@ function start(){
   $('panel').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;A();
     if(t.dataset.min){CO.mins=+t.dataset.min;coSave();renderToday();return}
     if(t.dataset.pv){CO.pv=t.dataset.pv;coSave();$('pview').innerHTML=progressView();return}
+    if(t.dataset.libf){PV.libf=t.dataset.libf;renderLib();return}
+    if(t.dataset.proj){toggleProject(t.dataset.proj);renderLib();return}
     if(t.dataset.rep){const bl=repBlock(t.dataset.rep,4);if(bl){LAST=null;startLesson([bl],'extra')}return}
     const a=t.dataset.act;if(a==='place'){LAST=null;startLesson(placementBlocks(),'placement')}
     else if(a==='start'){LAST=null;startLesson(planDay(CO.mins,todayStr(),CO.skills,CO.coach).blocks,'lesson')}
     else if(a==='resume'&&LES){Object.assign(S,LES.blk.apply||{});setMode(LES.blk.mode)}
-    else if(a==='end')endLesson()});
+    else if(a==='end')endLesson();
+    else if(a==='openproj'&&CO.goal){S.piece=CO.goal.id;PV.view='score';setMode('pieces')}
+    else if(a==='lib'){PV.view='lib';setMode('pieces')}});
+  const openCard=c=>{S.piece=c.dataset.open;save();PV.view='score';$('panel').hidden=true;$('score').hidden=false;MODES.pieces.next();renderSettings();stats();window.scrollTo({top:0})};
+  $('panel').addEventListener('click',e=>{if(e.target.closest('button'))return;const c=e.target.closest('[data-open]');if(c)openCard(c)});
+  $('panel').addEventListener('keydown',e=>{const c=e.target.closest&&e.target.closest('[data-open]');if(c&&e.target===c&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openCard(c)}});
   $('panel').addEventListener('change',e=>{if(e.target.id==='goalSel'){CO.goal=e.target.value?{id:e.target.value,file:''}:null;coSave();renderToday()}
     if(e.target.id==='goalFile'&&CO.goal){CO.goal.file=e.target.value;coSave();renderToday()}});
   $('lbNext').addEventListener('click',()=>{if(!LES)return;if(S.mode!==LES.blk.mode){Object.assign(S,LES.blk.apply||{});if(LES.blk.bpm)setBpm(LES.blk.bpm);setMode(LES.blk.mode);return}nextBlock()});
