@@ -184,6 +184,14 @@ input[type=range]{accent-color:var(--red);width:140px}
 .cc i{width:12px;height:12px;border-radius:50%;background:var(--line)}.cc i.ok{background:var(--ok)}.cc i.late{background:#e0a100}.cc i.miss{background:var(--red)}
 .ctr{text-align:center}
 .jam{text-align:center;padding:10px 0}.jc{font-size:64px;font-weight:700;line-height:1}.jn{color:var(--mute);margin-bottom:8px}
+.wide{width:100%;margin-top:4px}
+.gbar{height:10px;border-radius:5px;background:var(--line);overflow:hidden;margin:12px 0 4px}.gbar u{display:block;height:100%;background:var(--red)}
+.need{list-style:none;margin:0;padding:0}.need li{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid var(--line);font-size:14px}.need em{font-style:normal;color:var(--mute);flex:none}
+.rep{list-style:none;margin:0;padding:0}.rep li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px 10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.rep li div span{display:block;font-size:13px;color:var(--mute)}.rep em{font-style:normal;font-size:13px;color:var(--mute)}.rep em.due{color:var(--red);font-weight:600}.rep button{min-height:40px}
+.seg{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px}.seg button{flex:1 1 auto;min-height:36px;font-size:14px;padding:0 10px}.seg [aria-selected=true]{background:var(--ink);color:var(--paper)}
+.pc{width:100%;height:auto;display:block}.pc .pl{font-size:11px;fill:var(--mute)}.pc .pv{font-size:12px;font-weight:700;fill:var(--ink)}
+.pt{display:grid;gap:8px}.pt div{display:grid;grid-template-columns:minmax(0,10em) minmax(0,1fr) 3em;gap:8px;align-items:center;font-size:14px}.pt i{height:10px;border-radius:5px;background:var(--line);overflow:hidden;display:block}.pt u{display:block;height:100%;background:var(--red)}.pt b{text-align:right}
 .coD{margin-top:10px}.coD summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
 textarea{width:100%;font:14px/1.4 ui-monospace,monospace;border-radius:8px;border:1px solid var(--line);background:var(--bg);padding:8px;color:var(--ink);margin-top:8px}
 .filebtn{display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:10px;font-weight:600;cursor:pointer;text-align:center;padding:0 12px}
@@ -853,14 +861,14 @@ const todayStr=()=>dstr(new Date());
 const dayDiff=(a,b)=>Math.round((new Date(b+'T12:00')-new Date(a+'T12:00'))/864e5);
 const addDays=(s,n)=>{const d=new Date(s+'T12:00');d.setDate(d.getDate()+n);return dstr(d)};
 const hsh=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return((h>>>0)%1000)/1000};
-let CO={placed:false,skills:{},hist:[],coach:null,mins:20,goals:{classical:true,chords:true,ear:true,fund:true}};
+let CO={placed:false,skills:{},hist:[],coach:null,rep:{},ptempo:{},goal:null,pv:'min',mins:20,goals:{classical:true,chords:true,ear:true,fund:true}};
 try{const c=JSON.parse(localStorage.getItem('pianoCoach1')||'null');if(c)CO=Object.assign(CO,c)}catch(e){}
 function coSave(){try{localStorage.setItem('pianoCoach1',JSON.stringify(CO))}catch(e){}}
 const SK={tech:{name:'Technique',cat:'tech',max:5},read:{name:'Note reading',cat:'read',max:6},keys:{name:'Key signatures',cat:'read',max:5},
  intervals:{name:'Intervals by sight',cat:'read',max:4},rhythm:{name:'Rhythm',cat:'rhythm',max:5},chords:{name:'Chord reading',cat:'harm',max:5},
  comp:{name:'Chord charts',cat:'harm',max:5},ear:{name:'Intervals by ear',cat:'ear',max:4},echo:{name:'Play it back',cat:'ear',max:4},
- jam:{name:'Improvising',cat:'ear',max:5},piece:{name:'Pieces',cat:'rep',max:99}};
-const CATS={tech:'Technique',read:'Reading',rhythm:'Rhythm',harm:'Chords',ear:'Ear',rep:'Pieces'};
+ jam:{name:'Improvising',cat:'ear',max:5},piece:{name:'Pieces',cat:'rep',max:99},sight:{name:'Sight-reading',cat:'sight',max:5},rep:{name:'Repertoire',cat:'rep2',max:99}};
+const CATS={tech:'Technique',read:'Reading',rhythm:'Rhythm',harm:'Chords',ear:'Ear',rep:'Pieces',sight:'Sight-reading'};
 const CATGOAL={read:['classical','fund'],rhythm:['fund','classical','chords'],harm:['chords','fund'],ear:['ear'],tech:['classical','fund'],rep:['classical']};
 const GOALS=[['classical','Read and play classical pieces'],['chords','Play songs from chord charts'],['ear','Play by ear and improvise'],['fund','Solid fundamentals']];
 const sk=id=>CO.skills[id]||(CO.skills[id]={lvl:1,pass:0,fail:0,last:'',hist:[]});
@@ -875,7 +883,9 @@ const TIPS={
  echo:'Hum it back first, then find it. Most tunes move by step.',
  comp:'Keep your hand still and move to the nearest inversion instead of jumping.',
  jam:'Play a short idea, repeat it with one change, then leave a gap.',
- piece:'Small chunks, slowly, hands separately first. Speed comes from accurate repetitions.'};
+ piece:'Small chunks, slowly, hands separately first. Speed comes from accurate repetitions.',
+ sight:'Take 20 seconds first: key, time signature, lowest and highest notes. Then keep going and never stop to fix a mistake.',
+ rep:'Play it through like a performance. Pieces you revisit at growing intervals stay in your fingers.'};
 
 /* ---------- levels → exercise settings ---------- */
 const LV={
@@ -888,6 +898,7 @@ const LV={
  echo:l=>({eLvl:l}),comp:l=>({cpLvl:l}),jam:l=>({jmLvl:l})};
 const RBPM=[66,72,76,72,76],CBPM=[60,66,72,72,80],SPEED=[3000,3000,2800,2500,2500,2200];
 const LDESC={
+ sight:l=>['Right hand, five notes','Right hand, wider range with eighths','Hands together in C, G or F','More keys, 3/4 and dotted rhythms','8 bars, broken-chord left hand'][l-1],
  tech:l=>['Five-finger patterns in C, G and F','Five-finger D and A; scales C and G','Scales F and D; arpeggios C, G, F','Scales A, E, B♭; arpeggios D and A','E♭ scale and more arpeggios'][l-1],
  read:l=>['Treble clef, on the staff','Bass clef, on the staff','Grand staff','Grand staff with ledger lines','Ledger lines, sharps and flats','Wide range, sharps and flats'][l-1],
  keys:l=>['Major keys up to 2 sharps or flats','Major keys up to 4','All major keys','Minor keys up to 4','All major and minor keys'][l-1],
@@ -919,7 +930,8 @@ const FING={five:'Fingers 1-2-3-4-5, one finger per key, both hands.',arp:'Right
   scale:k=>k==='F'?'Right hand 1-2-3-4, thumb under onto C, 1-2-3-4. Left hand 5-4-3-2-1, 3 over, 2-1.':k==='Bb'||k==='Eb'?'Flat-key scales start on finger 2 or 3 in the right hand. Thumbs land on C and F.':'Right hand 1-2-3, thumb under, 1-2-3-4-5. Left hand 5-4-3-2-1, 3 over, 2-1.'};
 
 /* ---------- pieces as a ladder of steps ---------- */
-const PORDER=()=>['lightly-row','twinkle','au-clair','ode-to-joy','minuet-g',...USERP.map(p=>p.id)];
+const PORDER=()=>{const base=['lightly-row','twinkle','au-clair','ode-to-joy','minuet-g',...USERP.map(p=>p.id)],f=CO.goal&&CO.goal.file,s=CO.skills.piece||{};
+  if(f&&base.includes(f)&&!(s.done||[]).includes(f)&&goalNeeds().pct>=100){const i=base.indexOf(f),at=s.idx||0;if(i>at){base.splice(i,1);base.splice(at,0,f)}}return base};
 function pieceSteps(id){const p=allPieces().find(x=>x.id===id),bars=p&&p.rh?p.rh.split('|').length:0,secs=bars>8?Math.ceil(bars/8):1,st=[{t:'listen'}];
   for(let s=0;s<secs;s++){const f=secs>1?s*8+1:1,to=secs>1?Math.min(bars,(s+1)*8):0;st.push({t:'wait',h:'right',f,to},{t:'wait',h:'left',f,to},{t:'wait',h:'both',f,to})}
   st.push({t:'play',h:'both',pct:60},{t:'play',h:'both',pct:80},{t:'play',h:'both',pct:100});return st}
@@ -927,14 +939,106 @@ const HN={right:'right hand',left:'left hand',both:'hands together'};
 function stepDesc(s){return s.t==='listen'?'Listen to the whole piece first':s.t==='wait'?`${s.to?`Bars ${s.f}–${s.to}`:'Whole piece'} · ${HN[s.h]} · wait mode`:`Whole piece · play along at ${s.pct}% tempo`}
 
 /* ---------- building a day's lesson ---------- */
-function mkBlock(id,mins,date,g){
+
+/* ---------- daily sight-reading, written fresh each day ---------- */
+function rng(seed){let a=Math.floor(seed*4294967296)>>>0||1;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const SKEYS=[['C'],['C','G'],['C','G','F'],['C','G','F','D','Bb'],['C','G','F','D','Bb','A','Eb']];
+const SPAT={4:[[[2,2,2,2],[2,2,4],[4,2,2],[4,4],[2,2,2,2]],[[1,1,2,2,2],[2,1,1,2,2],[2,2,1,1,2],[2,2,2,1,1]],[[3,1,2,2],[2,3,1,2],[3,1,4]]],
+  3:[[[2,2,2],[4,2],[2,4]],[[1,1,2,2],[2,1,1,2],[2,2,1,1]],[[3,1,2],[2,3,1]]]};
+const ETOK={1:'e',2:'q',3:'q.',4:'h',6:'h.',8:'w'};
+function genSight(date,L){
+  const r=rng(hsh(date+'sight'+L)),pk=a=>a[Math.floor(r()*a.length)],k=pk(SKEYS[L-1]),K=TK[k],KA=kAlt(K.f);
+  const time=L>=4&&r()<.4?3:4,bars=L>=5?8:4,E=time*2;
+  const dg=(i,o)=>{const d=o*7+K.l+i,l=((d%7)+7)%7,a=KA[LET[l]]||0;return LET[l]+(a>0?'#':a<0?'b':'')+Math.floor(d/7)};
+  const prog=bars===8?[...pk([[0,3,0,4],[0,5,1,4]]),...pk([[0,3,4,0],[0,5,4,0]])]:pk([[0,3,4,0],[0,5,4,0],[0,1,4,0]]);
+  const lo=L===1?0:-1,hi=L===1?4:7,pats=SPAT[time].slice(0,L===1?1:L<=3?2:3).flat(),maxLeap=L<=1?1:L<=3?2:4;
+  let cur=pk([0,2,4]);const rh=[],lh=[];
+  prog.forEach((c,bi)=>{const last=bi===bars-1,tones=[c,c+2,c+4].map(x=>((x%7)+7)%7),pat=last?[E]:pk(pats);
+    rh.push(pat.map((du,i)=>{let n;
+      if(last)n=cur>3&&hi>=7?7:0;
+      else if(i===0&&bi>0){const cs=[];for(let x=lo;x<=hi;x++)if(tones.includes(((x%7)+7)%7))cs.push(x);cs.sort((a,b)=>Math.abs(a-cur)-Math.abs(b-cur));n=cs[Math.floor(r()*Math.min(2,cs.length))]}
+      else if(i===0)n=cur;
+      else{let s=0;while(!s)s=Math.round((r()*2-1)*(r()<.7?1:maxLeap));n=cur+s;if(n<lo||n>hi)n=cur-s;n=Math.max(lo,Math.min(hi,n))}
+      cur=n;return dg(n,4)+ETOK[du]}).join(' '));
+    const R=K.l+c>=7?c-7:c,w=time===4?'w':'h.';
+    lh.push(last||L<=2?dg(R,3)+w:L<=4?(time===4?`${dg(R,3)}h ${dg(R+4,3)}h`:`${dg(R,3)}h ${dg(R+4,3)}q`)
+      :(time===4?`${dg(R,3)}q ${dg(R+4,3)}q ${dg(R+2,3)}q ${dg(R+4,3)}q`:`${dg(R,3)}q ${dg(R+4,3)}q ${dg(R+2,3)}q`))});
+  const id=`gen:sight-${date}-${L}`,lab=new Date(date+'T12:00').toLocaleDateString(undefined,{month:'short',day:'numeric'});
+  GEN[id]={id,title:`Sight-reading for ${lab}`,by:'Written for today',key:K.f,time:time+'/4',bpm:[60,66,72,72,76][L-1],rh:rh.join('|'),lh:lh.join('|'),gen:true};
+  return GEN[id];
+}
+
+/* ---------- goal piece ---------- */
+const GOALP=[
+ {id:'minuet-g-full',title:'Minuet in G, BWV Anh. 114 (complete)',by:'Petzold',req:{read:4,rhythm:2,sight:2,tech:['five-G','scale-G']}},
+ {id:'minuet-gm',title:'Minuet in G minor, BWV Anh. 115',by:'Petzold',req:{read:4,rhythm:2,keys:4,sight:2,tech:['scale-G']}},
+ {id:'melody',title:'Melody, Op. 68 No. 1',by:'Schumann',req:{read:4,rhythm:2,chords:2,sight:2,tech:['scale-C']}},
+ {id:'musette',title:'Musette in D, BWV Anh. 126',by:'Anonymous',req:{read:5,rhythm:2,keys:2,sight:3,tech:['five-D','scale-D']}},
+ {id:'soldiers',title:"Soldier's March, Op. 68 No. 2",by:'Schumann',req:{read:4,rhythm:4,chords:3,sight:3,tech:['scale-G','arp-G']}},
+ {id:'old-french',title:'Old French Song, Op. 39',by:'Tchaikovsky',req:{read:5,rhythm:3,keys:4,chords:3,sight:3,tech:['scale-Bb']}},
+ {id:'arabesque',title:'Arabesque, Op. 100 No. 2',by:'Burgmüller',req:{read:5,rhythm:4,keys:4,sight:3,tech:['scale-C','arp-C']}},
+ {id:'clementi',title:'Sonatina Op. 36 No. 1, first movement',by:'Clementi',req:{read:5,rhythm:4,chords:3,sight:4,tech:['scale-C','arp-C','arp-G']}},
+ {id:'horseman',title:'The Wild Horseman, Op. 68 No. 8',by:'Schumann',req:{read:5,rhythm:4,keys:4,sight:4,tech:['scale-A','arp-A']}},
+ {id:'prelude-c',title:'Prelude in C, BWV 846',by:'J. S. Bach',req:{read:6,rhythm:3,chords:4,sight:3,tech:['arp-C','arp-G','arp-F']}},
+ {id:'gymnopedie',title:'Gymnopédie No. 1',by:'Satie',req:{read:6,rhythm:2,keys:2,chords:4,sight:3,tech:['scale-D','arp-D']}},
+ {id:'fur-elise',title:'Für Elise, WoO 59',by:'Beethoven',req:{read:6,rhythm:4,keys:4,chords:4,sight:4,tech:['scale-A','arp-A','scale-E']}}];
+function goalNeeds(skills=CO.skills){
+  const G=CO.goal&&GOALP.find(x=>x.id===CO.goal.id);if(!G)return{goal:null,pct:null,unmet:[],skills:[],tech:[]};
+  const parts=[],unmet=[];
+  for(const[k,v]of Object.entries(G.req)){
+    if(k==='tech'){for(const it of v){const stg=(((skills.tech||{}).items||{})[it]||{}).stage||0,f=Math.min(1,stg/3);parts.push(f);
+      if(f<1)unmet.push({k:'tech',it,label:`${genTech(it).title}, hands together`,cur:stg>=3?'done':`stage ${stg} of 3`})}}
+    else{const cur=(skills[k]||{lvl:1}).lvl||1,f=cur>=v?1:v<=1?1:(cur-1)/(v-1);parts.push(f);
+      if(cur<v)unmet.push({k,label:`${SK[k].name} level ${v}: ${LDESC[k](v).replace(/^./,c=>c.toLowerCase())}`,cur:`at ${cur}`})}}
+  const pct=Math.round(100*parts.reduce((a,b)=>a+b,0)/parts.length);
+  return{goal:G,pct,unmet,skills:[...new Set(unmet.filter(u=>u.k!=='tech').map(u=>u.k))],tech:unmet.filter(u=>u.k==='tech').map(u=>u.it)};
+}
+
+/* ---------- repertoire: spaced review of learned pieces ---------- */
+function repDue(date){return Object.entries(CO.rep||{}).filter(([id,r])=>r.due<=date&&allPieces().some(p=>p.id===id)).sort((a,b)=>a[1].due.localeCompare(b[1].due)).map(x=>x[0])}
+function repBlock(id,mins){const p=allPieces().find(x=>x.id===id);if(!p)return null;
+  return{skill:'rep',mode:'pieces',mins,title:p.title,repId:id,tip:TIPS.rep,desc:'Keep it up · whole piece · play along at full tempo',
+    apply:{piece:id,pHands:'both',pFrom:1,pTo:0,pClick:true},pmode:'play',pct:100,target:{kind:'runs',n:2}}}
+
+/* ---------- progress charts ---------- */
+function barSVG(vals,labels){const W=320,H=150,pad=4,mx=Math.max(1,...vals),bw=(W-pad*2)/vals.length;
+  return`<svg viewBox="0 0 ${W} ${H}" class="pc" role="img" aria-label="Minutes practiced per week">${vals.map((v,i)=>{const h=(H-44)*v/mx,x=pad+i*bw+4,y=H-22-h,cx=x+(bw-8)/2;
+    return`<rect x="${x}" y="${y}" width="${bw-8}" height="${Math.max(h,v?2:0)}" rx="3" fill="${i===vals.length-1?'var(--red)':'var(--ink)'}"/>${v?`<text x="${cx}" y="${y-5}" text-anchor="middle" class="pv">${v}</text>`:''}<text x="${cx}" y="${H-6}" text-anchor="middle" class="pl">${labels[i]}</text>`}).join('')}
+    <line x1="0" x2="${W}" y1="${H-22}" y2="${H-22}" stroke="var(--line)"/></svg>`}
+function lineSVG(vals,lo,hi,fmt,dates,label){const W=320,H=160,L=40,R=10,T=16,B=26,n=vals.length,x=i=>L+(n<2?(W-L-R)/2:(W-L-R)*i/(n-1)),y=v=>T+(H-T-B)*(1-(v-lo)/((hi-lo)||1));
+  return`<svg viewBox="0 0 ${W} ${H}" class="pc" role="img" aria-label="${label}">${[lo,(lo+hi)/2,hi].map(t=>`<line x1="${L}" x2="${W-R}" y1="${y(t)}" y2="${y(t)}" stroke="var(--line)"/><text x="${L-6}" y="${y(t)+4}" text-anchor="end" class="pl">${fmt(t)}</text>`).join('')}
+    <polyline points="${vals.map((v,i)=>`${x(i)},${y(v)}`).join(' ')}" fill="none" stroke="var(--red)" stroke-width="2.5" stroke-linejoin="round"/>
+    ${vals.map((v,i)=>`<circle cx="${x(i)}" cy="${y(v)}" r="3.5" fill="var(--red)"/>`).join('')}
+    <text x="${x(n-1)}" y="${y(vals[n-1])-9}" text-anchor="${n>1?'end':'middle'}" class="pv">${fmt(vals[n-1])}</text>
+    <text x="${L}" y="${H-6}" class="pl">${dates[0]}</text><text x="${W-R}" y="${H-6}" text-anchor="end" class="pl">${dates[n-1]}</text></svg>`}
+const shortD=d=>new Date(d+'T12:00').toLocaleDateString(undefined,{month:'numeric',day:'numeric'});
+function progressView(){
+  const v=CO.pv||'min',T=todayStr();let body='',cap='';
+  if(v==='min'){const ws=weekStart(T),vals=[],labs=[];for(let i=7;i>=0;i--){const s=addDays(ws,-7*i),e=addDays(s,7);vals.push(CO.hist.filter(h=>h.d>=s&&h.d<e).reduce((a,h)=>a+h.mins,0));labs.push(shortD(s))}
+    body=barSVG(vals,labs);cap='Minutes practiced per week, last 8 weeks. This week is in red.'}
+  else if(v==='read'){const h=sk('read').hist.filter(x=>x.ms>0).slice(-20);
+    if(h.length<2){body='';cap='Reading speed shows up after two note-reading sessions.'}
+    else{const ms=h.map(x=>x.ms/1000),hi=Math.ceil(Math.max(...ms)+.2),lo=Math.max(0,Math.floor(Math.min(...ms)-.2));body=lineSVG(ms,lo,hi,t=>t.toFixed(1)+'s',h.map(x=>shortD(x.d)),'Seconds per note');cap='Average seconds to name a note. Lower is faster. Levels change the notes too, so small bumps after a level-up are normal.'}}
+  else if(v==='sight'){const h=sk('sight').hist.slice(-20);
+    if(h.length<2){body='';cap='Your first-try sight-reading scores show up after two days.'}
+    else{body=lineSVG(h.map(x=>x.acc),0,100,t=>Math.round(t)+'%',h.map(x=>shortD(x.d)),'First-try sight-reading score');cap='First-try score on each day\'s new piece. Fresh music every day, so this is your true reading level.'}}
+  else{const ids=[...new Set([...Object.keys(CO.rep||{}),PORDER()[sk('piece').idx||0]])].filter(id=>id&&allPieces().some(p=>p.id===id));
+    body=ids.length?`<div class="pt">${ids.map(id=>{const p=allPieces().find(x=>x.id===id),t=(CO.ptempo||{})[id]||0;return`<div><span>${esc(p.title)}</span><i><u style="width:${t}%"></u></i><b>${t}%</b></div>`}).join('')}</div>`:'';
+    cap=ids.length?'Fastest clean play-along for each piece, as a share of its written tempo.':'Tempo progress shows up once you reach play-along on a piece.'}
+  return`<div class="seg" role="tablist">${[['min','Minutes'],['read','Reading speed'],['sight','Sight-reading'],['tempo','Piece tempo']].map(([k,l])=>`<button type="button" data-pv="${k}" aria-selected="${k===v}">${l}</button>`).join('')}</div>${body}<p class="weak">${cap}</p>`;
+}
+
+function mkBlock(id,mins,date,g,gn){
   const s=g(id),l=Math.max(1,Math.min(SK[id].max,s.lvl||1)),b={skill:id,mins,tip:TIPS[id],title:SK[id].name};
   if(id==='tech'){const items=s.items||{},pool=TPOOL[Math.min(l,5)].slice();
     if(l>1&&hsh(date+'rev')<.25)pool.push(...TPOOL[l-1]);
+    const gt=((gn&&gn.tech)||[]).filter(x=>TPOOL.findIndex(q=>q.includes(x))<=l+1);if(gt.length&&hsh(date+'gt')<.6)pool.splice(0,pool.length,...gt);
     pool.sort((a,c)=>((items[a]||{}).stage||0)-((items[c]||{}).stage||0)||((items[a]||{}).last||'').localeCompare((items[c]||{}).last||'')||hsh(date+a)-hsh(date+c));
     const it=pool[0],stg=TSTAGE[Math.min(5,(items[it]||{}).stage||0)],p=genTech(it),ty=it.split('-')[0];
     return Object.assign(b,{mode:'pieces',item:it,desc:`${p.title} · ${HN[stg.h]} · ${stg.t==='wait'?'wait mode':'play along at '+stg.bpm+' BPM'}`,
       tip:(typeof FING[ty]==='function'?FING[ty](it.split('-')[1]):FING[ty])+' '+TIPS.tech,apply:{piece:p.id,pHands:stg.h,pFrom:1,pTo:0,pClick:true},pmode:stg.t,bpm:stg.bpm||72,target:{kind:'runs',n:3}})}
+  if(id==='sight'){const p=genSight(date,l);return Object.assign(b,{mode:'pieces',desc:`${LDESC.sight(l)} · new today`,apply:{piece:p.id,pHands:l<=2?'right':'both',pFrom:1,pTo:0,pClick:true},pmode:'play',bpm:p.bpm,target:{kind:'runs',n:2}})}
+  if(id==='rep'){const d=repDue(date);return d.length?repBlock(d[0],mins):null}
   if(id==='piece'){const ord=PORDER();let pid=ord[s.idx||0],step;
     if(!pid){pid=ord[Math.floor(hsh(date+'p')*ord.length)];step={t:'play',h:'both',pct:100}}else step=pieceSteps(pid)[s.step||0]||{t:'play',h:'both',pct:100};
     const p=allPieces().find(x=>x.id===pid)||PIECES[0];
@@ -949,20 +1053,20 @@ function mkBlock(id,mins,date,g){
   return b;
 }
 function planDay(mins,date,skills,coach){
-  const g=id=>skills[id]||{lvl:1,last:''},gap=id=>{const l=g(id).last;return l?dayDiff(l,date):60},foc=(coach&&(!coach.until||coach.until>=date)&&coach.focus)||[];
+  const g=id=>skills[id]||{lvl:1,last:''},gap=id=>{const l=g(id).last;return l?dayDiff(l,date):60},foc=(coach&&(!coach.until||coach.until>=date)&&coach.focus)||[],gn=goalNeeds(skills),gf=gn.skills;
   const catScore=c=>{const ids=Object.keys(SK).filter(k=>SK[k].cat===c);let w=CATGOAL[c].filter(x=>CO.goals[x]).length/CATGOAL[c].length;
-    if(foc.some(f=>f===c||(SK[f]&&SK[f].cat===c)))w+=2;return Math.min(14,Math.min(...ids.map(gap)))*(.5+w)+w*.5+hsh(date+c)*.4};
+    if(foc.some(f=>f===c||(SK[f]&&SK[f].cat===c)))w+=2;if(gf.some(f=>SK[f].cat===c))w+=1;return Math.min(14,Math.min(...ids.map(gap)))*(.5+w)+w*.5+hsh(date+c)*.4};
   const cats=['read','rhythm','harm','ear'].sort((a,b)=>catScore(b)-catScore(a)),used=new Set(),B=[];
   const pick=c=>{const ids=Object.keys(SK).filter(k=>SK[k].cat===c&&!used.has(k)&&k!=='jam');
-    ids.sort((a,b)=>(foc.includes(b)-foc.includes(a))||gap(b)-gap(a)||hsh(date+a)-hsh(date+b));return ids[0]};
-  const add=(id,m)=>{if(!id||used.has(id))return;used.add(id);B.push(mkBlock(id,m,date,g))};
+    ids.sort((a,b)=>(foc.includes(b)-foc.includes(a))||(gf.includes(b)-gf.includes(a))||gap(b)-gap(a)||hsh(date+a)-hsh(date+b));return ids[0]};
+  const add=(id,m)=>{if(!id||used.has(id))return;const bl=mkBlock(id,m,date,g,gn);if(!bl)return;used.add(id);B.push(bl)};
   const fin=m=>{if(used.has('jam')&&used.has('echo')){add(pick(cats[2])||pick(cats[3]),m);return}add(!used.has('jam')&&(used.has('echo')||hsh(date+'f')<.5)?'jam':'echo',m)};
-  const core=pick(cats[0]);
-  if(mins<=5){add('tech',2);add(core,3)}
-  else if(mins<=10){add('tech',2);add(core,3);add('piece',5)}
-  else if(mins<=20){add('tech',3);add(core,4);add(pick(cats[1]),3);add('piece',7);fin(3)}
-  else if(mins<=30){add('tech',4);add(core,5);add(pick(cats[1]),4);add('piece',10);add(used.has('comp')?'jam':'comp',4);fin(3)}
-  else{add('tech',5);add(core,6);add(pick(cats[1]),5);add('piece',14);add(pick(cats[2]),5);add(used.has('comp')?'jam':'comp',5);fin(5)}
+  const core=pick(cats[0]),rp=repDue(date).length>0;
+  if(mins<=5){add('sight',3);add('tech',2)}
+  else if(mins<=10){add('tech',2);add('sight',2);add(rp?'rep':core,2);add('piece',4)}
+  else if(mins<=20){add('tech',3);add('sight',3);add(core,4);add('piece',6);if(rp)add('rep',4);else fin(4)}
+  else if(mins<=30){add('tech',4);add('sight',3);add(core,5);add(pick(cats[1]),4);add('piece',8);if(rp)add('rep',3);else add(used.has('comp')?'jam':'comp',3);fin(3)}
+  else{add('tech',5);add('sight',4);add(core,6);add(pick(cats[1]),5);add('piece',12);if(rp)add('rep',4);add(pick(cats[2]),4);add(used.has('comp')?'jam':'comp',5);fin(4)}
   return{blocks:B,focus:SK[core]?SK[core].cat:'read'};
 }
 function placementBlocks(){const t=(id,o)=>Object.assign({skill:id,probe:true,tip:TIPS[id]},o);return[
@@ -986,16 +1090,21 @@ const inBlk=()=>LES&&LES.blk&&!LES.blk.done&&S.mode===LES.blk.mode;
 function lesAnswer(ok,ms){if(!inBlk())return;const b=LES.blk;b.a++;if(ok){b.c++;b.ms+=ms||0}if(b.c>=b.target.n)b.done=true;lbar()}
 function lesTake(ratio,ok){if(!inBlk())return;const b=LES.blk;b.takes++;b.sum+=ratio;if(b.takes>=b.target.n)b.done=true;lbar()}
 function lesRun(mode,pct){if(!inBlk())return;const b=LES.blk;if(mode!==b.pmode&&b.pmode!=='listen')return;
-  b.runs++;b.best=Math.max(b.best,pct);if(mode==='listen'||(mode==='wait'?pct>=95:pct>=90))b.pass=true;if(b.pass||b.runs>=b.target.n)b.done=true;lbar()}
-function blkAcc(b){return b.target.kind==='n'?(b.a?b.c/b.a:null):b.target.kind==='takes'?(b.takes?b.sum/b.takes:null):(b.runs?b.best/100:null)}
+  b.runs++;if(b.first==null&&mode!=='listen')b.first=pct;b.best=Math.max(b.best,pct);if(mode==='listen'||(mode==='wait'?pct>=95:pct>=90))b.pass=true;if(b.pass||b.runs>=b.target.n)b.done=true;lbar()}
+function blkAcc(b){return b.target.kind==='n'?(b.a?b.c/b.a:null):b.target.kind==='takes'?(b.takes?b.sum/b.takes:null):(b.runs?(b.skill==='sight'&&b.first!=null?b.first:b.best)/100:null)}
 function finishBlock(b,skip){
   const acc=blkAcc(b),s=sk(b.skill),before=s.lvl,r={skill:b.skill,title:b.title,desc:b.desc,acc,msg:''};LES.res.push(r);
   if(skip||acc===null){r.msg='Skipped';return}
   const avg=b.c?Math.round(b.ms/b.c):0;s.last=LES.date;s.hist.push({d:LES.date,acc:Math.round(acc*100),ms:avg});if(s.hist.length>60)s.hist.shift();
   if(b.probe){const lv=b.skill==='read'?(acc>=.95&&avg<=1800?5:acc>=.9&&avg<=2500?4:acc>=.9?3:acc>=.7?2:1):(acc>=.85?3:acc>=.6?2:1);
     s.lvl=Math.min(SK[b.skill].max,lv);s.pass=s.fail=0;r.msg=`Starting at level ${s.lvl}`;return}
-  if(b.skill==='piece'){const ord=PORDER();if(b.pass&&(s.idx||0)<ord.length){const steps=pieceSteps(ord[s.idx||0]);s.step=(s.step||0)+1;
-      if(s.step>=steps.length){s.idx=(s.idx||0)+1;s.step=0;s.lvl=s.idx+1;r.msg=`Learned ${b.title}`}else r.msg='Step complete: '+stepDesc(steps[s.step]).replace(/^./,c=>c.toLowerCase())+' next'}
+  CO.rep=CO.rep||{};CO.ptempo=CO.ptempo||{};
+  if(b.skill==='rep'){const e=CO.rep[b.repId]||(CO.rep[b.repId]={iv:2});e.last=LES.date;e.best=Math.max(e.best||0,b.best);
+    if(b.pass){e.iv=Math.min(60,(e.iv||2)*2);CO.ptempo[b.repId]=Math.max(CO.ptempo[b.repId]||0,100);r.msg=`Solid · next review in ${e.iv} days`}
+    else{e.iv=Math.max(2,Math.round((e.iv||2)/2));r.msg=`A bit rusty · back in ${e.iv} days`}e.due=addDays(LES.date,e.iv);return}
+  if(b.skill==='piece'){const ord=PORDER();if(b.pass&&(s.idx||0)<ord.length){const pid=ord[s.idx||0],steps=pieceSteps(pid),cs=steps[s.step||0]||{};
+      if(cs.t==='play')CO.ptempo[pid]=Math.max(CO.ptempo[pid]||0,cs.pct||100);s.step=(s.step||0)+1;
+      if(s.step>=steps.length){s.idx=(s.idx||0)+1;s.step=0;s.lvl=s.idx+1;s.done=[...(s.done||[]),pid];CO.rep[pid]={iv:2,due:addDays(LES.date,2),last:LES.date,best:b.best};r.msg=`Learned ${b.title} · it joins your repertoire`}else r.msg='Step complete: '+stepDesc(steps[s.step]).replace(/^./,c=>c.toLowerCase())+' next'}
     else r.msg=b.pass?'Good review':'Same step next time';return}
   if(b.skill==='tech'){const items=s.items||(s.items={}),it=items[b.item]||(items[b.item]={stage:0,last:''});it.last=LES.date;
     if(b.pass){it.stage=Math.min(6,it.stage+1);r.msg=it.stage>=6?'Pattern mastered':'Next stage unlocked'}else r.msg='Same stage next time';
@@ -1010,7 +1119,7 @@ function endLesson(){
   const L=LES;LES=null;stopRun();stopPieces();stopComp();stopJam();
   const mins=Math.max(1,Math.round((Date.now()-L.t0)/60000));
   if(L.kind==='placement'){CO.placed=true;const r=sk('read').lvl,c=sk('chords').lvl,e=sk('echo').lvl;
-    sk('tech').lvl=r>=4?2:1;sk('intervals').lvl=r>=4?2:1;sk('ear').lvl=Math.max(1,e-1);sk('comp').lvl=c>=3?2:1;sk('jam').lvl=1;
+    sk('tech').lvl=r>=4?2:1;sk('sight').lvl=r>=5?3:r>=4?2:1;sk('intervals').lvl=r>=4?2:1;sk('ear').lvl=Math.max(1,e-1);sk('comp').lvl=c>=3?2:1;sk('jam').lvl=1;
     const p=sk('piece');p.idx=r>=4?2:0;p.step=0;p.lvl=p.idx+1}
   if(L.res.some(x=>x.msg!=='Skipped'))CO.hist.push({d:L.date,kind:L.kind,mins,res:L.res.map(x=>({skill:x.skill,acc:x.acc==null?null:Math.round(x.acc*100),msg:x.msg}))});
   if(CO.hist.length>400)CO.hist.shift();coSave();
@@ -1047,9 +1156,20 @@ function renderToday(){
     else{const pl=planDay(CO.mins,d,sim,coach);for(const b of pl.blocks)(sim[b.skill]||(sim[b.skill]={lvl:1})).last=d;lab=d===T&&doneToday?`${mins} min`:CATS[pl.focus];cls=d===T?(doneToday?'done today':'today'):''}
     days+=`<div class="day ${cls}"><b>${dn}</b><span>${lab}</span></div>`}
   h+=`<div class="tcard"><h2>This week</h2><div class="week">${days}</div></div>`;
-  const ids=['read','keys','intervals','rhythm','chords','comp','ear','echo','jam','tech'];
+  const gn=goalNeeds();
+  h+=`<div class="tcard"><div class="thead"><h2>Goal piece</h2>${gn.goal?`<span>${gn.pct}% ready</span>`:''}</div>
+   <label class="sr" for="goalSel">Goal piece</label><select id="goalSel" class="wide"><option value="">Pick a piece to work toward</option>${GOALP.map(x=>`<option value="${x.id}"${gn.goal&&gn.goal.id===x.id?' selected':''}>${esc(x.title)} · ${esc(x.by)}</option>`).join('')}</select>
+   ${gn.goal?`<div class="gbar"><u style="width:${gn.pct}%"></u></div>${gn.unmet.length?`<p class="lbl">Still to build. Lessons lean toward these.</p><ul class="need">${gn.unmet.slice(0,5).map(u=>`<li><span>${esc(u.label)}</span><em>${esc(u.cur)}</em></li>`).join('')}</ul>`
+     :`<p><b>You're ready for ${esc(gn.goal.title)}.</b> Download its MusicXML (see your pieces list), open it in the Pieces tab, then choose it here. It becomes your next piece.</p>
+       <label class="sr" for="goalFile">Score file for your goal</label><select id="goalFile" class="wide"><option value="">Choose the opened file</option>${USERP.map(f=>`<option value="${esc(f.id)}"${CO.goal.file===f.id?' selected':''}>${esc(f.title)}</option>`).join('')}</select>`}`
+   :'<p class="weak">Pick a piece you want to play. The coach works out the skills it needs and steers your lessons toward them.</p>'}</div>`;
+  const reps=Object.entries(CO.rep||{}).filter(([id])=>allPieces().some(p=>p.id===id)).sort((a,b)=>a[1].due.localeCompare(b[1].due));
+  if(reps.length)h+=`<div class="tcard"><h2>Repertoire</h2><ul class="rep">${reps.map(([id,r])=>{const p=allPieces().find(x=>x.id===id),dd=dayDiff(T,r.due),ago=r.last?dayDiff(r.last,T):null;
+    return`<li><div><b>${esc(p.title)}</b><span>${ago===0?'Played today':ago===1?'Played yesterday':ago!=null?`Played ${ago} days ago`:''} · best ${r.best||0}%</span></div><em class="${dd<=0?'due':''}">${dd<0?`Overdue ${-dd} day${dd<-1?'s':''}`:dd===0?'Due today':`In ${dd} day${dd>1?'s':''}`}</em><button type="button" data-rep="${esc(id)}">Play</button></li>`}).join('')}</ul></div>`;
+  const ids=['read','sight','keys','intervals','rhythm','chords','comp','ear','echo','jam','tech'];
   h+=`<div class="tcard"><h2>Your levels</h2><div class="lv">${ids.map(id=>{const s=sk(id);return`<div><span>${SK[id].name}</span><i><u style="width:${Math.round(100*s.lvl/SK[id].max)}%"></u></i><b>${s.lvl}/${SK[id].max}</b></div>`}).join('')}</div>
    <p class="weak">Current piece: ${esc(((allPieces().find(x=>x.id===PORDER()[sk('piece').idx||0]))||{title:'all learned, now reviewing'}).title)}</p></div>`;
+  h+=`<div class="tcard"><h2>Progress</h2><div id="pview">${progressView()}</div></div>`;
   p.innerHTML=h;
 }
 function summaryText(){
@@ -1057,15 +1177,18 @@ function summaryText(){
   wk.forEach(h=>h.res.forEach(r=>{if(r.acc==null)return;(by[r.skill]=by[r.skill]||[]).push(r)}));
   const ps=sk('piece'),pid=PORDER()[ps.idx||0],pp=pid&&allPieces().find(x=>x.id===pid);
   let t=`Piano coach summary · ${from} to ${T}\nLessons: ${wk.length} (${mins} min) · streak ${streak()} day${streak()===1?'':'s'}\nGoals: ${GOALS.filter(g=>CO.goals[g[0]]).map(g=>g[1]).join('; ')}\n\nLevels:\n`;
-  t+=Object.keys(SK).filter(k=>k!=='piece').map(k=>`- ${SK[k].name}: ${sk(k).lvl}/${SK[k].max} (${LDESC[k]?LDESC[k](sk(k).lvl):''})`).join('\n');
+  t+=Object.keys(SK).filter(k=>k!=='piece'&&k!=='rep').map(k=>`- ${SK[k].name}: ${sk(k).lvl}/${SK[k].max} (${LDESC[k]?LDESC[k](sk(k).lvl):''})`).join('\n');
   t+=`\n- Pieces: ${pp?`${pp.title}, next step: ${stepDesc(pieceSteps(pid)[ps.step||0]||{t:'play',pct:100})}`:'library finished, reviewing'}\n\nThis week by skill:\n`;
   t+=Object.keys(by).map(k=>{const a=by[k],avg=Math.round(a.reduce((x,r)=>x+r.acc,0)/a.length);return`- ${SK[k].name}: ${a.length} block${a.length>1?'s':''}, average ${avg}%${a.some(r=>/Eased|Level up/.test(r.msg))?' · '+a.filter(r=>/Eased|Level up/.test(r.msg)).map(r=>r.msg).join(', '):''}`}).join('\n')||'- No practice logged';
+  const gn=goalNeeds();if(gn.goal)t+=`\n\nGoal piece: ${gn.goal.title} (${gn.goal.by}), ${gn.pct}% ready${gn.unmet.length?'. Still needs: '+gn.unmet.map(u=>`${u.label} (${u.cur})`).join('; '):''}`;
+  const rp=Object.entries(CO.rep||{});if(rp.length)t+=`\n\nRepertoire: ${rp.map(([id,r])=>{const p=allPieces().find(x=>x.id===id);return`${p?p.title:id} (next review ${r.due}, best ${r.best||0}%)`}).join('; ')}`;
   if(CO.coach&&CO.coach.note)t+=`\n\nCoach note in effect: ${CO.coach.note}${CO.coach.until?` (until ${CO.coach.until})`:''}`;
   return t+'\n\nPlease review and reply with a coach update for the app (note, focus skills, any level changes, until date).';
 }
 function applyCoach(txt){const m=txt.match(/\{[\s\S]*\}/);if(!m)throw Error('No update found');const u=JSON.parse(m[0]);
   if(u.levels)for(const[k,v]of Object.entries(u.levels))if(SK[k]&&k!=='piece'){const s=sk(k);s.lvl=Math.max(1,Math.min(SK[k].max,Math.round(+v)||s.lvl));s.pass=s.fail=0}
   const focus=(u.focus||[]).filter(f=>SK[f]||CATS[f]);CO.coach={note:String(u.note||'').slice(0,600),focus,until:/^\d{4}-\d\d-\d\d$/.test(u.until||'')?u.until:addDays(todayStr(),7),date:todayStr()};
+  if(u.goal&&GOALP.some(x=>x.id===u.goal))CO.goal={id:u.goal,file:(CO.goal&&CO.goal.id===u.goal&&CO.goal.file)||''};
   if(u.goals)for(const g of GOALS)if(g[0]in u.goals)CO.goals[g[0]]=!!u.goals[g[0]];coSave()}
 async function copyText(t){try{await navigator.clipboard.writeText(t);return true}catch(e){return false}}
 const TODAY={
@@ -1271,10 +1394,14 @@ function start(){
   try{const sv=JSON.parse(localStorage.getItem('pianoLesSaved')||'null');if(sv){Object.assign(S,sv);localStorage.removeItem('pianoLesSaved')}}catch(e){}
   $('panel').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;A();
     if(t.dataset.min){CO.mins=+t.dataset.min;coSave();renderToday();return}
+    if(t.dataset.pv){CO.pv=t.dataset.pv;coSave();$('pview').innerHTML=progressView();return}
+    if(t.dataset.rep){const bl=repBlock(t.dataset.rep,4);if(bl){LAST=null;startLesson([bl],'extra')}return}
     const a=t.dataset.act;if(a==='place'){LAST=null;startLesson(placementBlocks(),'placement')}
     else if(a==='start'){LAST=null;startLesson(planDay(CO.mins,todayStr(),CO.skills,CO.coach).blocks,'lesson')}
     else if(a==='resume'&&LES){Object.assign(S,LES.blk.apply||{});setMode(LES.blk.mode)}
     else if(a==='end')endLesson()});
+  $('panel').addEventListener('change',e=>{if(e.target.id==='goalSel'){CO.goal=e.target.value?{id:e.target.value,file:''}:null;coSave();renderToday()}
+    if(e.target.id==='goalFile'&&CO.goal){CO.goal.file=e.target.value;coSave();renderToday()}});
   $('lbNext').addEventListener('click',()=>{if(!LES)return;if(S.mode!==LES.blk.mode){Object.assign(S,LES.blk.apply||{});if(LES.blk.bpm)setBpm(LES.blk.bpm);setMode(LES.blk.mode);return}nextBlock()});
   $('lbSkip').addEventListener('click',()=>{if(LES)nextBlock(true)});
   $('lbEnd').addEventListener('click',()=>{if(LES)endLesson()});
