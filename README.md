@@ -4,7 +4,7 @@ A daily piano coach: open it, pick how much time you have, and get a lesson buil
 
 A phone-friendly piano practice app for when there's no piano around: note reading, key signatures, intervals (reading and ear training), chords, rhythm tapping with a metronome, free play with grand-piano sound, play-it-back ear training, chord charts with a bass backing, a jam mode with backing tracks, and a Pieces tab with wait mode, play along and listen.
 
-Built-in pieces (public domain): Lightly Row, Twinkle Twinkle Little Star, Ode to Joy (Beethoven, arranged), Au clair de la lune, and the first half of the Minuet in G, BWV Anh. 114 (Petzold, simplified left hand). You can also open your own MusicXML (.musicxml or .mxl) files; they stay on your device.
+Library: 16 public-domain scores from MuseScore (see scores/SOURCES.md), from Gurlitt's First Lessons to Für Elise, ordered by difficulty. Also built in: Lightly Row, Twinkle Twinkle Little Star, Ode to Joy (Beethoven, arranged), Au clair de la lune, and the first half of the Minuet in G, BWV Anh. 114 (Petzold, simplified left hand). You can also open your own MusicXML (.musicxml or .mxl) files; they stay on your device.
 
 Open it in Chrome (not Samsung Internet) and tap **Connect keyboard** to use a USB MIDI keyboard.
 
